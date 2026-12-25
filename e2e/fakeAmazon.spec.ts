@@ -126,6 +126,12 @@ describe.skipIf(!BROWSER)("built CLI with a real browser", () => {
     },
   );
 
+  it.skipIf(!process.env["DISPLAY"])("forgets the session on logout", async () => {
+    signedIn = false;
+    expect(await cli("logout")).toMatchObject({ ok: true });
+    expect(await cli("books")).toMatchObject({ error: { code: "session_expired" } });
+  });
+
   it("reads both pages and queues them once", async () => {
     signedIn = true;
     expect(await cli("follow", "B1", "--include-old")).toMatchObject({ book: { added: 2 } });

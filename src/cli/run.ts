@@ -119,7 +119,8 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
 
     case "logout":
       return store.withLock(async () => {
-        await auth.signOut(region);
+        store.deleteProfile();
+        await Promise.resolve();
         return { data: {}, text: "Signed out." };
       });
 

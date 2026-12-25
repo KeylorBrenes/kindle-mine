@@ -1,0 +1,10 @@
+[Unit]
+Description=Mine Kindle highlights every few hours
+
+[Timer]
+OnCalendar=*-*-* 08/4:00:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

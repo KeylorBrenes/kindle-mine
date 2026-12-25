@@ -29,5 +29,5 @@
 - [x] 3. Cola: `state.json`, `config.json`, clasificación por color, tope diario y candado.
 - [x] 4. CLI: `login`, `logout`, `books`, `follow`, `unfollow`, `sync`, `pending`, `done`, `skip`, `status`.
 - [x] 5. Prueba de punta a punta con un navegador real contra un Amazon simulado.
-- [ ] 6. Skill, ejecutor y timer de systemd (sin activar), README y CI.
+- [x] 6. Skill, ejecutor y timer de systemd (sin activar), README y CI.
 - [ ] 7. Validar con una cuenta real. Requiere a la persona dueña de la cuenta.

@@ -57,6 +57,12 @@ export class Store {
     return dir;
   }
 
+  /** Signing out deletes the whole browser profile: cookies, history and
+   * cache, not just what one browser command would clear. */
+  deleteProfile(): void {
+    rmSync(join(this.dir, "browser-profile"), { recursive: true, force: true });
+  }
+
   readConfig(): Config {
     return { ...defaultConfig(), ...this.read<Partial<Config>>("config.json") };
   }

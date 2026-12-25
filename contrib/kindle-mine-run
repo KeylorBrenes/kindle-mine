@@ -1,0 +1,41 @@
+#!/bin/sh
+# Syncs, and calls Claude only when there is something to mine and Anki is open.
+set -u
+
+notify() {
+  command -v notify-send >/dev/null && notify-send "kindle-mine" "$1"
+  echo "$1" >&2
+}
+
+if ! output=$(kindle-mine sync); then
+  notify "$output"
+  exit 1
+fi
+
+[ "$(kindle-mine pending --limit 1)" = "Nothing to do." ] && exit 0
+
+if ! curl -fsS --max-time 3 "${ANKI_CONNECT_URL:-http://127.0.0.1:8765}" >/dev/null 2>&1; then
+  notify "Hay subrayados pendientes. Abre Anki para crear las tarjetas."
+  exit 0
+fi
+
+# No tool that deletes or edits existing notes is allowed.
+claude -p "Usa la skill kindle-mine para crear las tarjetas pendientes." \
+  --model "${KINDLE_MINE_MODEL:-sonnet}" \
+  --allowedTools \
+  "Skill" \
+  "Read(~/.claude/skills/kindle-mine/**)" \
+  "Bash(kindle-mine pending *)" \
+  "Bash(kindle-mine done *)" \
+  "Bash(kindle-mine skip *)" \
+  "mcp__anki__findNotes" \
+  "mcp__anki__notesInfo" \
+  "mcp__anki__listDecks" \
+  "mcp__anki__modelNames" \
+  "mcp__anki__createDeck" \
+  "mcp__anki__createModel" \
+  "mcp__anki__addNote" \
+  "mcp__anki__sync" || {
+  notify "Claude no pudo terminar. Lo que falte sigue pendiente."
+  exit 1
+}
