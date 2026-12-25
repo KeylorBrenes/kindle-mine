@@ -25,4 +25,12 @@ describe("needsSync", () => {
   it("returns true for an unparseable lastSyncedAt instead of guessing", () => {
     expect(needsSync("2026-07-15", "not-a-date")).toBe(true);
   });
+
+  it("keeps an evening highlight west of UTC inside the margin", () => {
+    // Read at 21:00 in Costa Rica on the 24th; synced earlier that evening,
+    // when it was already the 25th in UTC.
+    expect(needsSync("2026-12-24", "2026-12-25T01:00:00.000Z")).toBe(false);
+    expect(needsSync("2026-12-24", "2026-12-25T01:00:00.000Z", 2)).toBe(true);
+    expect(needsSync("2026-12-20", "2026-12-25T01:00:00.000Z", 2)).toBe(false);
+  });
 });

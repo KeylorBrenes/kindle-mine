@@ -1,4 +1,4 @@
-import type { AnnotationType, KindleAnnotation } from "../models/KindleAnnotation";
+import type { AnnotationType, HighlightColor, KindleAnnotation } from "../models/KindleAnnotation";
 import { normalizeForHash, sha256Hex } from "../utils/hash";
 import type { AmazonRegion } from "./AmazonRegion";
 import { elementAttr, elementText, parseHtmlDocument } from "./htmlDocument";
@@ -20,6 +20,63 @@ const ANNOTATIONS_CONTAINER_SELECTOR = "#kp-notebook-annotations";
  * anywhere on the page, not just within this container.
  */
 export const ANNOTATION_SELECTOR = "#kp-notebook-annotations > div.a-row.a-spacing-base";
+
+/** Pages after the first may come back as a bare fragment, without the
+ * container, so rows there are recognized by the annotation input that
+ * only they carry. */
+export const CONTINUATION_SELECTOR = "div.a-row.a-spacing-base #kp-annotation-location";
+const FRAGMENT_ROW_SELECTOR = "div.a-row.a-spacing-base";
+const NEXT_PAGE_TOKEN_SELECTOR = ".kp-notebook-annotations-next-page-start";
+const CONTENT_LIMIT_STATE_SELECTOR = ".kp-notebook-content-limit-state";
+const HIGHLIGHT_COLOR_PATTERN = /kp-notebook-highlight-(yellow|blue|pink|orange)\b/;
+
+export interface NextPage {
+  token: string;
+  contentLimitState: string;
+}
+
+/** Where the next page of a book's annotations starts, or `undefined`
+ * on the last one. Amazon leaves the field empty when there is no more. */
+export function parseNextPage(html: string): NextPage | undefined {
+  const document = parseHtmlDocument(html);
+  const token = firstNonEmpty(
+    elementAttr(document.querySelector(NEXT_PAGE_TOKEN_SELECTOR), "value"),
+  );
+  if (!token) {
+    return undefined;
+  }
+  return {
+    token,
+    contentLimitState:
+      elementAttr(document.querySelector(CONTENT_LIMIT_STATE_SELECTOR), "value") ?? "",
+  };
+}
+
+/** Annotations Amazon lists without their text, which is what it does
+ * past the publisher's export limit. */
+export function countHiddenAnnotations(html: string): number {
+  return annotationRows(parseHtmlDocument(html)).filter(
+    (el) =>
+      el.querySelector("#kp-annotation-location") !== null &&
+      elementText(el.querySelector("#highlight")).length === 0 &&
+      elementText(el.querySelector("#note")).length === 0,
+  ).length;
+}
+
+function annotationRows(document: Document): Element[] {
+  const scoped = Array.from(document.querySelectorAll(ANNOTATION_SELECTOR));
+  if (scoped.length > 0 || document.querySelector(ANNOTATIONS_CONTAINER_SELECTOR)) {
+    return scoped;
+  }
+  return Array.from(document.querySelectorAll(FRAGMENT_ROW_SELECTOR)).filter(
+    (el) => el.querySelector("#kp-annotation-location") !== null,
+  );
+}
+
+function parseColor(el: Element): HighlightColor | undefined {
+  const className = elementAttr(el.querySelector(".kp-notebook-highlight"), "class") ?? "";
+  return HIGHLIGHT_COLOR_PATTERN.exec(className)?.[1] as HighlightColor | undefined;
+}
 
 /**
  * Pure function: HTML string + owning book id in, KindleAnnotation[]
@@ -51,7 +108,13 @@ export function parseAnnotations(
 
   const document = parseHtmlDocument(html);
 
-  if (!document.querySelector(ANNOTATIONS_CONTAINER_SELECTOR)) {
+  const rows = annotationRows(document);
+
+  if (
+    rows.length === 0 &&
+    !document.querySelector(ANNOTATIONS_CONTAINER_SELECTOR) &&
+    !document.querySelector(NEXT_PAGE_TOKEN_SELECTOR)
+  ) {
     throw new KindleParseError(
       `could not find the annotations container ("${ANNOTATIONS_CONTAINER_SELECTOR}") for book "${bookId}" in region "${region.id}"`,
     );
@@ -59,7 +122,7 @@ export function parseAnnotations(
 
   const annotations: KindleAnnotation[] = [];
 
-  for (const el of Array.from(document.querySelectorAll(ANNOTATION_SELECTOR))) {
+  for (const el of rows) {
     const highlightText = elementText(el.querySelector("#highlight"));
     const noteTextRaw = elementText(el.querySelector("#note"));
     const note = noteTextRaw.length > 0 ? noteTextRaw : undefined;
@@ -89,6 +152,7 @@ export function parseAnnotations(
       type,
       text,
       note: type === "highlight" ? note : undefined,
+      color: parseColor(el),
       location,
       sourceUrl: location
         ? `${region.kindleReaderUrl}/notebook?asin=${bookId}&location=${location}`

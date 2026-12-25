@@ -14,13 +14,20 @@ import { isValidDateString, toIsoDateString } from "../utils/dates";
  * unparseable: a brand-new book (never synced), a book Amazon didn't
  * render a date for, or a corrupted/hand-edited frontmatter value all
  * fail open to a real sync rather than a silent skip.
+ *
+ * `marginDays` widens the window: Amazon's date carries no timezone, so
+ * west of UTC an evening highlight can be dated the day before the last
+ * sync and would otherwise never be fetched.
  */
 export function needsSync(
   lastAnnotatedAt: string | undefined,
   lastSyncedAt: string | undefined,
+  marginDays = 0,
 ): boolean {
   if (!lastAnnotatedAt || !lastSyncedAt || !isValidDateString(lastSyncedAt)) {
     return true;
   }
-  return lastAnnotatedAt >= toIsoDateString(new Date(lastSyncedAt));
+  const threshold = new Date(lastSyncedAt);
+  threshold.setUTCDate(threshold.getUTCDate() - marginDays);
+  return lastAnnotatedAt >= toIsoDateString(threshold);
 }

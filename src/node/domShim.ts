@@ -8,7 +8,7 @@ import { parseHTML } from "linkedom";
  */
 class HeadlessDomParser {
   parseFromString(markup: string, _type: string): Document {
-    return parseHTML(markup).document as Document;
+    return parseHTML(markup).document;
   }
 }
 
