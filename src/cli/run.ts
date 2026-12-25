@@ -9,11 +9,15 @@ import {
   allPending,
   doneToday,
   findItem,
+  followedBooks,
   markDone,
   markSkipped,
   takePending,
+  type QueueState,
 } from "../state/highlightQueue";
-import { StoreBusyError, type Store } from "../state/Store";
+import { StoreBusyError, type Config, type Store } from "../state/Store";
+import { exportDevice, importDevice } from "../state/shared";
+import { isValidTarget, RemoteError, type Remote } from "../remote/rclone";
 import { fetchBooks, syncBook, syncFollowed } from "../sync/syncFollowed";
 
 export const HELP = `kindle-mine: mine your Kindle highlights into Anki
@@ -27,6 +31,7 @@ export const HELP = `kindle-mine: mine your Kindle highlights into Anki
   pending [--limit N] [--all]   Highlights waiting for a card, within today's cap
   done <id> --note-id <N>       Record the Anki note made from a highlight
   skip <id>                     Dismiss a highlight
+  share <target> | off          Share the queue between computers through an rclone remote
   status                        Queue summary (does not contact Amazon)
 
   --json                        Print one JSON object: {"ok":true,...} or {"ok":false,"error":{...}}
@@ -36,7 +41,9 @@ export interface CliDeps {
   store: Store;
   client: KindleReaderClient;
   auth: AmazonAuthService;
+  openRemote: (target: string, device: string) => Remote;
   now: () => Date;
+  warn: (message: string) => void;
   out: (text: string) => void;
 }
 
@@ -51,6 +58,41 @@ class CommandError extends Error {
 }
 
 type Output = Record<string, unknown>;
+
+/** Everyday use of the shared folder. Being offline must not stop anyone
+ * from mining: it warns, and the next command that connects catches up. */
+class SharedQueue {
+  private readonly remote: Remote | undefined;
+
+  constructor(
+    private readonly deps: CliDeps,
+    private readonly config: Config,
+  ) {
+    this.remote = config.remote ? deps.openRemote(config.remote, config.device) : undefined;
+  }
+
+  pull(state: QueueState): Promise<void> {
+    return this.attempt(async (remote) => {
+      const { files, invalid } = await remote.pull();
+      files.forEach((file) => importDevice(state, file));
+      invalid.forEach((name) => this.deps.warn(`Ignored ${name} in the shared folder: not valid.`));
+    });
+  }
+
+  push(state: QueueState): Promise<void> {
+    return this.attempt((remote) => remote.push(exportDevice(state, this.config.device)));
+  }
+
+  private async attempt(task: (remote: Remote) => Promise<void>): Promise<void> {
+    if (!this.remote) return;
+    try {
+      await task(this.remote);
+    } catch (error) {
+      if (!(error instanceof RemoteError)) throw error;
+      this.deps.warn(`Shared folder unavailable, continuing locally. ${error.message}`);
+    }
+  }
+}
 
 /** Runs one command and returns the exit code. */
 export async function run(argv: string[], deps: CliDeps): Promise<number> {
@@ -81,6 +123,7 @@ function classify(error: unknown): { code: string; exit: number } {
   if (error instanceof HttpTooManyRequestsError) return { code: "rate_limited", exit: 5 };
   if (error instanceof KindleParseError) return { code: "page_changed", exit: 6 };
   if (error instanceof StoreBusyError) return { code: "busy", exit: 7 };
+  if (error instanceof RemoteError) return { code: "remote_unavailable", exit: 8 };
   if (error instanceof CommandError) return { code: error.code, exit: 1 };
   return { code: "failed", exit: 1 };
 }
@@ -106,6 +149,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
   const config = store.readConfig();
   const region = getAmazonRegion(config.region);
   const now = deps.now();
+  const shared = new SharedQueue(deps, config);
 
   switch (command) {
     case "login":
@@ -126,7 +170,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
 
     case "books":
       return store.withLock(async () => {
-        const followed = new Set(config.followed.map((book) => book.id));
+        const followed = new Set(followedBooks(store.readState()).map((book) => book.id));
         const books = (await fetchBooks(client, region)).map((book) => ({
           id: book.id,
           title: book.title,
@@ -144,14 +188,15 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
     case "follow":
       return store.withLock(async () => {
         const id = required(target, "follow <id>");
-        if (config.followed.some((book) => book.id === id)) {
+        const state = store.readState();
+        await shared.pull(state);
+        if (state.follows[id]?.following) {
           throw new CommandError("already_followed", `Already following ${id}.`);
         }
         const book = (await fetchBooks(client, region)).find((candidate) => candidate.id === id);
         if (!book) {
           throw new CommandError("unknown_book", `No book with highlights has id ${id}.`);
         }
-        const state = store.readState();
         // Fetched now rather than on the next sync: highlights made in
         // between would otherwise be mistaken for old ones.
         const report = await syncBook(
@@ -162,9 +207,9 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
           now.toISOString(),
           !values["include-old"],
         );
+        state.follows[id] = { title: book.title, following: true, at: now.toISOString() };
         store.writeState(state);
-        config.followed.push({ id: book.id, title: book.title });
-        store.writeConfig(config);
+        await shared.push(state);
         return {
           data: { book: report },
           text: `Following "${book.title}": ${report.added} highlight(s) queued.`,
@@ -174,26 +219,28 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
     case "unfollow":
       return store.withLock(async () => {
         const id = required(target, "unfollow <id>");
-        const remaining = config.followed.filter((book) => book.id !== id);
-        if (remaining.length === config.followed.length) {
+        const state = store.readState();
+        await shared.pull(state);
+        const record = state.follows[id];
+        if (!record?.following) {
           throw new CommandError("not_followed", `Not following ${id}.`);
         }
-        store.writeConfig({ ...config, followed: remaining });
-        await Promise.resolve();
+        state.follows[id] = { ...record, following: false, at: now.toISOString() };
+        store.writeState(state);
+        await shared.push(state);
         return { data: {}, text: `Stopped following ${id}.` };
       });
 
     case "sync":
       return store.withLock(async () => {
         const state = store.readState();
-        const report = await syncFollowed(
-          client,
-          region,
-          state,
-          config.followed,
-          now.toISOString(),
-          () => store.writeState(state),
+        await shared.pull(state);
+        const followed = followedBooks(state);
+        const report = await syncFollowed(client, region, state, followed, now.toISOString(), () =>
+          store.writeState(state),
         );
+        store.writeState(state);
+        await shared.push(state);
         const added = report.books.reduce((sum, book) => sum + book.added, 0);
         const hidden = report.books.reduce((sum, book) => sum + book.hidden, 0);
         const available = takePending(state, {
@@ -204,7 +251,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
         return {
           data: { added, hidden, available, ...report },
           text: [
-            config.followed.length === 0
+            followed.length === 0
               ? "No followed books. See: kindle-mine books"
               : `${added} new highlight(s); ${allPending(state).length} waiting.`,
             ...(hidden > 0
@@ -216,7 +263,14 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
       });
 
     case "pending": {
-      const state = store.readState();
+      const state = config.remote
+        ? await store.withLock(async () => {
+            const latest = store.readState();
+            await shared.pull(latest);
+            store.writeState(latest);
+            return latest;
+          })
+        : store.readState();
       const limit = values.limit === undefined ? Infinity : positive(values.limit, "--limit");
       const waiting = allPending(state);
       const items = values.all
@@ -250,7 +304,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
         const item = findItem(state, id);
         markDone(item, noteId, now.toISOString());
         store.writeState(state);
-        await Promise.resolve();
+        await shared.push(state);
         return { data: { id: item.id }, text: "Recorded." };
       });
 
@@ -260,15 +314,45 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
         const item = findItem(state, required(target, "skip <id>"));
         markSkipped(item);
         store.writeState(state);
-        await Promise.resolve();
+        await shared.push(state);
         return { data: { id: item.id }, text: "Skipped." };
+      });
+
+    case "share":
+      return store.withLock(async () => {
+        const folder = required(target, "share <rclone-target> | share off");
+        if (folder === "off") {
+          store.writeConfig({ ...config, remote: undefined });
+          return { data: { remote: null }, text: "This device no longer shares its queue." };
+        }
+        if (!isValidTarget(folder)) {
+          throw new UsageError(
+            'Use "remote:folder" (see: rclone listremotes) or an absolute path.',
+          );
+        }
+        // Unlike the everyday commands, a failure here must be loud: the
+        // folder is only saved once a full round trip has worked.
+        const remote = deps.openRemote(folder, config.device);
+        const state = store.readState();
+        const { files } = await remote.pull();
+        files.forEach((file) => importDevice(state, file));
+        await remote.push(exportDevice(state, config.device));
+        store.writeState(state);
+        store.writeConfig({ ...config, remote: folder });
+        const devices = files.map((file) => file.device);
+        return {
+          data: { remote: folder, device: config.device, otherDevices: devices },
+          text: `Sharing through ${folder} as ${config.device}. Other devices: ${devices.join(", ") || "none yet"}.`,
+        };
       });
 
     case "status": {
       const state = store.readState();
       const lastSync = Object.values(state.syncedAt).sort().at(-1) ?? null;
       const data = {
-        followed: config.followed,
+        followed: followedBooks(state),
+        device: config.device,
+        remote: config.remote ?? null,
         waiting: allPending(state).length,
         doneToday: doneToday(state, now),
         dailyCap: config.dailyCap,
@@ -276,7 +360,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
       };
       return {
         data,
-        text: `Books: ${data.followed.length}\nWaiting: ${data.waiting}\nToday: ${data.doneToday}/${data.dailyCap}\nLast sync: ${lastSync ?? "never"}`,
+        text: `Books: ${data.followed.length}\nWaiting: ${data.waiting}\nToday: ${data.doneToday}/${data.dailyCap}\nLast sync: ${lastSync ?? "never"}\nShared folder: ${config.remote ?? "none"}`,
       };
     }
 

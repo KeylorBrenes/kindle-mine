@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 
 const SRC_ROOT = join(import.meta.dirname, "..", "..");
 const CHILD_PROCESS_FILE = "amazon/cdp/CdpBrowser.ts";
+const RCLONE_FILE = "remote/rclone.ts";
 /** Commands executed by name (resolved through PATH), as opposed to the
  * browser executable, which is always an absolute path. */
 const ALLOWED_COMMANDS = ["ps", "readlink", "rm"];
@@ -56,12 +57,12 @@ describe("process execution surface", () => {
     expect(sources.map((f) => f.path)).toContain(CHILD_PROCESS_FILE);
   });
 
-  it("imports child_process in exactly one file", () => {
+  it("imports child_process only to drive the browser and rclone", () => {
     const importers = sources
       .filter((f) => /from "(?:node:)?child_process"/.test(f.source))
       .map((f) => f.path);
 
-    expect(importers).toEqual([CHILD_PROCESS_FILE]);
+    expect(importers.sort()).toEqual([CHILD_PROCESS_FILE, RCLONE_FILE]);
   });
 
   it("imports only spawn and execFileSync from child_process", () => {
@@ -110,6 +111,12 @@ describe("process execution surface", () => {
     expect([...new Set(executed.map((argument) => argument.slice(1, -1)))].sort()).toEqual(
       ALLOWED_COMMANDS,
     );
+  });
+
+  it("runs nothing but rclone, by literal name, from the remote module", () => {
+    const source = sources.find((f) => f.path === RCLONE_FILE)?.source ?? "";
+    const executed = [...source.matchAll(/execFile\(\s*(.+?)\s*,/g)].map((match) => match[1]);
+    expect(executed).toEqual(['"rclone"']);
   });
 
   it("spawns only a browser found at an absolute path", () => {

@@ -86,6 +86,16 @@ Si cambia el `contentHash` de un pendiente, se actualiza. Si ya está `done`, no
 
 El perfil del navegador se guarda en la misma carpeta con permisos `700`. Contiene la sesión de Amazon: no va al repositorio ni lo lee Claude.
 
+## Varias computadoras
+
+Una sola integración, rclone, cubre Google Drive, MEGA, un servidor propio o una carpeta local. Se descartó integrar cada API por separado y también compartir `state.json`, porque dos equipos escribiendo el mismo archivo generan conflictos.
+
+- Cada equipo publica `<equipo>.json` y lee los demás. El nombre lleva un sufijo aleatorio, porque un arranque dual puede compartir el nombre de equipo.
+- Se comparten las novelas seguidas (gana el cambio más reciente) y las decisiones por `id`. Una tarjeta creada gana a un descarte.
+- No se comparten textos de libros, tarjetas ni la sesión de Amazon.
+- Sin conexión se avisa y se sigue en local.
+- Las novelas seguidas pasan de `config.json` a `state.json`.
+
 ## Skill
 
 `SKILL.md`, hecha con skill-creator, que indica a Claude:

@@ -4,7 +4,7 @@ Subraya en Kindle, repasa en Anki. `kindle-mine` baja tus subrayados y los deja 
 
 Es un fork headless de [Kindle Bridge](https://github.com/x5gtrn/kindle-bridge), de Daisuke Masuda.
 
-> **Estado:** probado con un navegador real contra una copia simulada de la página de Amazon. Falta validarlo con una cuenta real.
+> **Estado:** probado con un navegador real contra una copia simulada de la página de Amazon, y con rclone real contra una carpeta y un servidor WebDAV. Google Drive y MEGA aún no se han probado. Falta validarlo con una cuenta real.
 
 ## Cómo subrayar
 
@@ -60,6 +60,29 @@ systemctl --user enable --now kindle-mine.timer
 
 Se ejecuta cada cuatro horas entre las 8:00 y las 20:00 y recupera la ejecución perdida si la PC estaba apagada. Solo llama a Claude si hay pendientes y Anki está abierto.
 
+## Varias computadoras
+
+Para leer en varios dispositivos no hace falta nada: Amazon sincroniza los subrayados y AnkiWeb las tarjetas. Esto es solo para crear tarjetas desde más de una computadora.
+
+Instala [rclone](https://rclone.org/install/) y configura tu almacenamiento con `rclone config`. Luego, en cada computadora:
+
+```sh
+kindle-mine share drive:kindle-mine      # Google Drive
+kindle-mine share mega:kindle-mine       # MEGA
+kindle-mine share servidor:kindle-mine   # SFTP, WebDAV, Nextcloud...
+kindle-mine share /ruta/a/una/carpeta    # carpeta que ya sincroniza otro programa
+```
+
+`drive`, `mega` y `servidor` son los nombres que elegiste en `rclone config`. Desde ahí es automático: se comparten las novelas que sigues, lo ya convertido, lo descartado y el tope diario. Sin conexión sigue funcionando y se pone al día después. `kindle-mine share off` lo desactiva.
+
+Cada computadora escribe solo su propio archivo, así que no hay conflictos. Esos archivos no llevan el texto de los libros ni la sesión de Amazon: cada computadora necesita su propio `kindle-mine login`.
+
+**Google Drive** requiere una credencial propia, porque rclone está retirando la compartida. Sigue [su guía](https://rclone.org/drive/#making-your-own-client-id) y ten en cuenta:
+
+- Publica la app; si queda en «Testing», el acceso vence cada semana.
+- Elige el permiso `drive.file`: rclone solo verá los archivos que él mismo cree.
+- Usa la misma credencial en todas las computadoras, o no verán los archivos de las demás.
+
 ## Configuración
 
 `~/.local/share/kindle-mine/config.json`: `dailyCap` (5 tarjetas al día) y `region` (`global` es amazon.com).
@@ -72,6 +95,7 @@ Se ejecuta cada cuatro horas entre las 8:00 y las 20:00 y recupera la ejecución
 
 ## Límites
 
+- Si sigues una novela sin `--include-old`, sus subrayados anteriores quedan descartados de forma permanente.
 - Solo lee tus subrayados y notas, no el texto de los libros.
 - Las editoriales limitan cuánto se puede exportar. Pasado ese límite, Amazon oculta el texto y `sync` avisa.
 - Amazon no ofrece una API para esto: se lee la página del cuaderno, y puede cambiar.
@@ -86,7 +110,7 @@ El texto de los subrayados que conviertes en tarjetas sí se envía al LLM que u
 
 ```sh
 pnpm test        # unitarias
-pnpm test:e2e    # CLI compilado con un navegador real
+pnpm test:e2e    # CLI compilado con un navegador y rclone reales
 pnpm lint
 ```
 

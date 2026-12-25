@@ -1,5 +1,6 @@
 import type { HighlightColor, KindleAnnotation } from "../models/KindleAnnotation";
 import type { KindleBook } from "../models/KindleBook";
+import { applyDecisions, type Decision, type FollowRecord } from "./shared";
 
 export type QueueStatus = "pending" | "done" | "skipped";
 /** What the reader asked for by picking a highlight color. */
@@ -28,6 +29,9 @@ export interface QueueState {
   items: Record<string, QueueItem>;
   /** ISO instant of each book's last successful fetch. */
   syncedAt: Record<string, string>;
+  follows: Record<string, FollowRecord>;
+  /** Verdicts from every device, including on highlights not fetched here. */
+  decisions: Record<string, Decision>;
 }
 
 export interface MergeResult {
@@ -44,7 +48,7 @@ export class QueueError extends Error {
 }
 
 export function emptyState(): QueueState {
-  return { version: 1, items: {}, syncedAt: {} };
+  return { version: 1, items: {}, syncedAt: {}, follows: {}, decisions: {} };
 }
 
 function kindFor(color: HighlightColor | undefined): MiningKind {
@@ -128,6 +132,9 @@ export function mergeBook(
     }
   }
 
+  const before = allPending(state).length;
+  applyDecisions(state);
+  result.added = Math.max(0, result.added - (before - allPending(state).length));
   state.syncedAt[book.id] = options.now;
   return result;
 }
@@ -140,11 +147,19 @@ function localDay(instant: Date): string {
   return `${instant.getFullYear()}-${instant.getMonth() + 1}-${instant.getDate()}`;
 }
 
-/** Cards already made today, on the reader's own calendar. */
+/** Cards already made today on any device, on the reader's own calendar. */
 export function doneToday(state: QueueState, now: Date): number {
-  return Object.values(state.items).filter(
-    (item) => item.doneAt !== undefined && localDay(new Date(item.doneAt)) === localDay(now),
-  ).length;
+  const today = localDay(now);
+  const ids = [...Object.entries(state.decisions), ...Object.entries(state.items)]
+    .filter(([, { doneAt }]) => doneAt !== undefined && localDay(new Date(doneAt)) === today)
+    .map(([id]) => id);
+  return new Set(ids).size;
+}
+
+export function followedBooks(state: QueueState): { id: string; title: string }[] {
+  return Object.entries(state.follows)
+    .filter(([, record]) => record.following)
+    .map(([id, { title }]) => ({ id, title }));
 }
 
 export function allPending(state: QueueState): QueueItem[] {

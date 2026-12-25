@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AmazonSessionExpiredError } from "../amazon/AmazonSessionService";
 import type { KindleReaderClient } from "../amazon/KindleReaderClient";
+import { RemoteError } from "../remote/rclone";
 import { Store } from "../state/Store";
 import { pageHtml, type Row } from "../tests/notebookHtml";
 import { run } from "./run";
@@ -48,6 +49,11 @@ async function cli<T = Record<string, unknown>>(...argv: string[]) {
       signOut: () => Promise.resolve(),
       cancelPendingSignIn: () => undefined,
     },
+    openRemote: () => ({
+      pull: () => Promise.reject(new RemoteError("offline")),
+      push: () => Promise.reject(new RemoteError("offline")),
+    }),
+    warn: () => undefined,
     now: () => now,
     out: (text) => (printed += text),
   });

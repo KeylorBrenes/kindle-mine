@@ -30,4 +30,5 @@
 - [x] 4. CLI: `login`, `logout`, `books`, `follow`, `unfollow`, `sync`, `pending`, `done`, `skip`, `status`.
 - [x] 5. Prueba de punta a punta con un navegador real contra un Amazon simulado.
 - [x] 6. Skill, ejecutor y timer de systemd (sin activar), README y CI.
-- [ ] 7. Validar con una cuenta real. Requiere a la persona dueña de la cuenta.
+- [x] 7. Compartir la cola entre computadoras con rclone.
+- [ ] 8. Validar con una cuenta real. Requiere a la persona dueña de la cuenta.

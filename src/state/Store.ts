@@ -10,14 +10,18 @@ import {
   writeFileSync,
   writeSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { randomBytes } from "node:crypto";
+import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 import { emptyState, type QueueState } from "./highlightQueue";
 
 export interface Config {
   region: string;
   dailyCap: number;
-  followed: { id: string; title: string }[];
+  /** Names this installation's file in the shared folder. */
+  device: string;
+  /** rclone target shared between devices, if any. */
+  remote?: string;
 }
 
 export class StoreBusyError extends Error {
@@ -34,7 +38,11 @@ export class StoreCorruptError extends Error {
   }
 }
 
-const defaultConfig = (): Config => ({ region: "global", dailyCap: 5, followed: [] });
+const defaultConfig = (): Config => ({
+  region: "global",
+  dailyCap: 5,
+  device: `${hostname().replace(/[^A-Za-z0-9-]/g, "-")}-${randomBytes(3).toString("hex")}`,
+});
 
 export function defaultDataDir(): string {
   return (
@@ -64,15 +72,26 @@ export class Store {
   }
 
   readConfig(): Config {
-    return { ...defaultConfig(), ...this.read<Partial<Config>>("config.json") };
+    const saved = this.read<Partial<Config>>("config.json");
+    const config = { ...defaultConfig(), ...saved };
+    if (!saved?.device) {
+      // Dual-boot systems often share a hostname, hence the random part;
+      // saved at once so it never changes.
+      this.writeConfig(config);
+    }
+    return config;
   }
 
   writeConfig(config: Config): void {
     this.write("config.json", config);
   }
 
+  get sharedCacheDir(): string {
+    return join(this.dir, "shared");
+  }
+
   readState(): QueueState {
-    return this.read<QueueState>("state.json") ?? emptyState();
+    return { ...emptyState(), ...this.read<Partial<QueueState>>("state.json") };
   }
 
   writeState(state: QueueState): void {
