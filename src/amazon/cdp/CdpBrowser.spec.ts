@@ -25,7 +25,8 @@ describe("extractDevToolsUrl", () => {
   });
 
   it("stops the captured URL at the first whitespace", () => {
-    const stderr = "DevTools listening on ws://127.0.0.1:9222/devtools/browser/id extra trailing text";
+    const stderr =
+      "DevTools listening on ws://127.0.0.1:9222/devtools/browser/id extra trailing text";
     expect(extractDevToolsUrl(stderr)).toBe("ws://127.0.0.1:9222/devtools/browser/id");
   });
 });

@@ -10,12 +10,10 @@ import {
 
 describe("AmazonRegion registry", () => {
   it("ships jp and global, confirmed working against real accounts", () => {
-    expect(Object.keys(AMAZON_REGIONS)).toEqual(
-      expect.arrayContaining(["jp", "global"]),
-    );
+    expect(Object.keys(AMAZON_REGIONS)).toEqual(expect.arrayContaining(["jp", "global"]));
   });
 
-  it("ships uk/de/fr/es/it/nl as registry scaffolding only (unverified - docs/risks.md R-20)", () => {
+  it("ships uk/de/fr/es/it/nl as registry scaffolding only (unverified - docs/upstream/risks.md R-20)", () => {
     expect(Object.keys(AMAZON_REGIONS).sort()).toEqual([
       "de",
       "es",

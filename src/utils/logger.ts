@@ -36,7 +36,7 @@ function maskSensitiveContext(context: unknown): unknown {
 }
 
 /**
- * Leveled logger used throughout the plugin. Never pass raw Amazon
+ * Leveled logger used throughout the CLI. Never pass raw Amazon
  * response bodies, cookies, tokens, or annotation text through this
  * logger — object context keys that look sensitive are masked, but the
  * caller is still responsible for not logging bulk user content.
@@ -76,23 +76,12 @@ export class Logger {
     }
     const maskedContext = context ? maskSensitiveContext(context) : undefined;
     const formatted = maskedContext ? `${message} ${JSON.stringify(maskedContext)}` : message;
-    this.sink(level, `[Kindle Bridge] ${formatted}`);
+    this.sink(level, `[kindle-mine] ${formatted}`);
   }
 
-  private static defaultSink(this: void, level: LogLevel, message: string): void {
-    switch (level) {
-      case "error":
-        console.error(message);
-        return;
-      case "warn":
-        console.warn(message);
-        return;
-      default:
-        // Obsidian's guidelines only allow warn/error/debug console
-        // methods (console.log/info are disallowed) - info-level
-        // messages are routed here too, since this is still the most
-        // appropriate of the three for non-error sync progress detail.
-        console.debug(message);
-    }
+  /** Everything goes to stderr: stdout carries only command results, so
+   * a caller can always parse it as JSON. */
+  private static defaultSink(this: void, _level: LogLevel, message: string): void {
+    process.stderr.write(`${message}\n`);
   }
 }

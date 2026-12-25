@@ -11,14 +11,14 @@
 export type AmazonLoginResult = "success" | "cancelled" | "timeout" | "navigation-error";
 
 /**
- * Thrown when the host Obsidian/Electron build does not expose what this
- * plugin needs to show Amazon's own login page safely. When this
- * happens the plugin must surface a clear error rather than fall back
- * to an insecure method - see docs/risks.md R-08.
+ * Thrown when no installed browser can show Amazon's own login page. The
+ * CLI must surface it rather than fall back to an insecure method.
  */
 export class AmazonAuthUnsupportedError extends Error {
   constructor() {
-    super("In-app Amazon sign-in isn't supported on this Obsidian/Electron version.");
+    super(
+      "No supported browser found. Install Chromium or Chrome, or set KINDLE_MINE_BROWSER to its absolute path.",
+    );
     this.name = "AmazonAuthUnsupportedError";
   }
 }

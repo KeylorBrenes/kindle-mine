@@ -7,7 +7,7 @@ import { KindleParseError } from "./KindleParseError";
 const ANNOTATIONS_CONTAINER_SELECTOR = "#kp-notebook-annotations";
 /**
  * Confirmed against a real, live account on 2026-08-07 (see
- * docs/risks.md R-02): Amazon no longer marks up an individual
+ * docs/upstream/risks.md R-02): Amazon no longer marks up an individual
  * annotation with a semantic `.kp-notebook-annotation` class - each is
  * a `div` with a generated `id` and Amazon's generic layout classes
  * `a-row a-spacing-base`, as a direct child of `#kp-notebook-annotations`
@@ -25,13 +25,13 @@ export const ANNOTATION_SELECTOR = "#kp-notebook-annotations > div.a-row.a-spaci
  * Pure function: HTML string + owning book id in, KindleAnnotation[]
  * out. No network, no Electron, no Obsidian API - unit tested against
  * static HTML fixtures in src/tests/fixtures. Also owns deterministic
- * annotation id / content hash generation (docs/architecture.md §6):
+ * annotation id / content hash generation (docs/upstream/architecture.md §6):
  * Amazon exposes no stable per-annotation id in the scraped HTML, so
  * `id` is derived from region + book + type + location + text (see
  * below re: date), while `contentHash` covers only the mutable
  * text/note content so a future differential sync (Phase 4+) can
  * distinguish "moved" from "edited". Selectors are best-effort per
- * docs/risks.md R-02.
+ * docs/upstream/risks.md R-02.
  *
  * `page` and `createdAt` are always left `undefined` (both are already
  * optional on `KindleAnnotation` - see R-10): as of the 2026-08-07

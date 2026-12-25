@@ -1,42 +1,48 @@
 {
-  "name": "kindle-bridge",
-  "version": "1.1.0",
-  "description": "Sync Kindle highlights and notes from Amazon into per-book Markdown notes in your Obsidian vault.",
-  "main": "main.js",
+  "name": "kindle-mine",
+  "version": "0.1.0",
+  "description": "Headless CLI that turns Kindle highlights into a queue an LLM can mine into Anki cards.",
+  "type": "module",
+  "bin": {
+    "kindle-mine": "dist/kindle-mine.cjs"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "contrib",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.28.0",
   "scripts": {
-    "dev": "node esbuild.config.mjs",
-    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "typecheck": "tsc -noEmit -skipLibCheck",
+    "build": "tsc -noEmit && node esbuild.config.mjs",
+    "typecheck": "tsc -noEmit",
     "lint": "eslint src",
-    "lint:fix": "eslint src --fix",
     "format": "prettier --write \"src/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\"",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "validate-release": "node scripts/validate-release.mjs"
+    "test:e2e": "node esbuild.config.mjs && vitest run --config vitest.e2e.config.ts"
   },
   "keywords": [
-    "obsidian",
     "kindle",
-    "plugin"
+    "anki",
+    "language-learning",
+    "cli"
   ],
-  "author": "Daisuke Masuda",
   "license": "MIT",
-  "type": "commonjs",
+  "dependencies": {
+    "linkedom": "^0.18.15"
+  },
   "devDependencies": {
-    "@types/node": "^26.1.2",
-    "@typescript-eslint/eslint-plugin": "^8.66.0",
-    "@typescript-eslint/parser": "^8.66.0",
-    "esbuild": "^0.28.1",
-    "eslint": "^10.8.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-obsidianmd": "^0.4.1",
-    "linkedom": "^0.18.13",
-    "obsidian": "^1.13.1",
-    "prettier": "^3.9.6",
-    "tslib": "^2.8.1",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.66.0",
-    "vitest": "^4.1.10"
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^4.1.12"
   }
 }

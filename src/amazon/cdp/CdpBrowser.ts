@@ -31,7 +31,7 @@ export interface CdpLaunchOptions {
 /** What `clearStaleSingletonLock()` found and decided, returned (rather
  * than just logged) so `launch()` can fold it into its own failure
  * message if the subsequent launch attempt still fails - see
- * docs/risks.md R-05's 2026-08-10 entries for why this diagnostic
+ * docs/upstream/risks.md R-05's 2026-08-10 entries for why this diagnostic
  * detail matters: the first version of this function was silent,
  * which made a recurrence of the same failure undiagnosable without a
  * separate round-trip asking the user to run shell commands. */
@@ -201,7 +201,7 @@ interface RuntimeEvaluateResult {
  * the Chrome DevTools Protocol (see CdpConnection.ts) - not a window or
  * webview embedded in Obsidian's own Electron process. This is a
  * deliberate architectural choice, not the first one tried: see
- * docs/risks.md R-05 for the full trail of why an embedded
+ * docs/upstream/risks.md R-05 for the full trail of why an embedded
  * `remote.BrowserWindow` and an embedded `<webview>` were both
  * abandoned (navigation was silently redirected to the system browser
  * by something outside this plugin's control, confirmed independent of
@@ -397,7 +397,7 @@ const DIAGNOSTIC_OUTPUT_LIMIT = 2000;
 
 /** Folds `clearStaleSingletonLock()`'s decision into a launch-failure
  * message when it's non-trivial (i.e. it found something and chose to
- * leave it alone) - see docs/risks.md R-05's 2026-08-10 entries for
+ * leave it alone) - see docs/upstream/risks.md R-05's 2026-08-10 entries for
  * why this matters: without it, a recurrence of the same failure gives
  * no signal on *why* the lock wasn't cleared this time. */
 function describeLockAction(action: SingletonLockAction): string {

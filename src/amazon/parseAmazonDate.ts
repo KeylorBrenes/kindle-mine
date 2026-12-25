@@ -6,7 +6,7 @@ const JP_DATE_PATTERN = /^(\d{4})年(\d{1,2})月(\d{1,2})日$/;
 /**
  * Amazon renders dates as locale-formatted text with no machine-readable
  * attribute, so each locale needs its own parsing rule (this is a known
- * brittleness point - see docs/risks.md R-07, R-10). Returns undefined
+ * brittleness point - see docs/upstream/risks.md R-07, R-10). Returns undefined
  * (never throws) when the value is missing or doesn't match the expected
  * format for the region, since a missing annotation date is a normal,
  * expected condition, not a parse failure.

@@ -16,9 +16,9 @@ export interface AmazonRegion {
  * leggi.amazon.it, lezen.amazon.nl) rather than a plain "read." prefix.
  *
  * `jp` and `global` are confirmed working against real accounts (see
- * docs/risks.md R-05). `uk`/`de`/`fr`/`es`/`it`/`nl` (added Phase 4,
+ * docs/upstream/risks.md R-05). `uk`/`de`/`fr`/`es`/`it`/`nl` (added Phase 4,
  * 2026-08-10) are registry scaffolding only - **not verified against
- * any real account** - see docs/risks.md R-20. Their date parsing also
+ * any real account** - see docs/upstream/risks.md R-20. Their date parsing also
  * falls through to parseAmazonDate.ts's generic (English) fallback,
  * which does not understand German/French/Spanish/Italian/Dutch month
  * names; this fails closed (a missing `last_annotated_at`, never a

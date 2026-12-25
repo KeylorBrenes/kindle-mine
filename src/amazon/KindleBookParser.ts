@@ -14,8 +14,8 @@ const AUTHOR_PREFIX_PATTERN = /^(By:|著者[：:])\s*/;
  * Pure function: HTML string in, KindleBook[] out. No network, no
  * Electron, no Obsidian API - unit tested against static HTML fixtures
  * in src/tests/fixtures. Selectors are documented in
- * docs/architecture.md §6; if Amazon's markup changes, only this file
- * (and its fixtures/tests) should need updating - see docs/risks.md R-02.
+ * docs/upstream/architecture.md §6; if Amazon's markup changes, only this file
+ * (and its fixtures/tests) should need updating - see docs/upstream/risks.md R-02.
  */
 export function parseBookList(html: string, region: AmazonRegion): KindleBook[] {
   if (html.trim().length === 0) {
@@ -41,7 +41,7 @@ export function parseBookList(html: string, region: AmazonRegion): KindleBook[] 
     }
 
     // Confirmed against a real, live account (2026-08-10, see
-    // docs/risks.md R-02): the class is on the <p> element itself, not
+    // docs/upstream/risks.md R-02): the class is on the <p> element itself, not
     // a descendant of it - "p .kp-notebook-searchable" (a descendant
     // combinator) never matched anything, silently leaving every
     // book's authors empty. "p.kp-notebook-searchable" (a compound

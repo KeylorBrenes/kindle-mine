@@ -14,7 +14,7 @@ import { safeUrlOrigin } from "./urlSafety";
  * allowed to make network requests to Amazon. Enforces request
  * discipline (single in-flight request with a minimum interval between
  * requests, bounded retries on transient errors, hard stop on HTTP 429)
- * - see docs/architecture.md §5. Cross-book concurrency (capped at 1-2)
+ * - see docs/upstream/architecture.md §5. Cross-book concurrency (capped at 1-2)
  * is the caller's (KindleSyncService's) responsibility.
  */
 export interface KindleReaderClient {
@@ -62,7 +62,7 @@ export class CdpKindleReaderClient implements KindleReaderClient {
   fetchBookAnnotationsHtml(region: AmazonRegion, asin: string): Promise<string> {
     // MVP fetches only the first page of annotations for a book; Amazon
     // paginates heavily-annotated books beyond a per-page limit, which
-    // this client does not yet follow - see docs/risks.md.
+    // this client does not yet follow - see docs/upstream/risks.md.
     const url = `${region.notebookUrl}?asin=${encodeURIComponent(asin)}&contentLimitState=`;
     // Unlike the book list, a book's highlights/notes are fetched and
     // rendered by the page's own JavaScript *after* the `load` event

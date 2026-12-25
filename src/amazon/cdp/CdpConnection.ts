@@ -5,7 +5,7 @@ import { NodeWebSocket } from "./NodeWebSocket";
  * WebSocket layer, just enough for the Target/Page/Runtime domains
  * CdpBrowser.ts needs. Deliberately hand-rolled rather than depending
  * on a library like chrome-remote-interface, puppeteer-core, or
- * playwright-core - see docs/risks.md R-05 for why Playwright
+ * playwright-core - see docs/upstream/risks.md R-05 for why Playwright
  * specifically was ruled out (its own runtime file-path assumptions
  * don't survive esbuild bundling into a single main.js, which
  * Obsidian Community Plugins require).
@@ -13,13 +13,17 @@ import { NodeWebSocket } from "./NodeWebSocket";
  * Connects via NodeWebSocket (see that file), not the browser
  * `WebSocket` global - Obsidian's renderer process CSP blocks the DOM
  * WebSocket from reaching the local Chrome DevTools port, confirmed by
- * live testing (see docs/architecture.md §4).
+ * live testing (see docs/upstream/architecture.md §4).
  */
 
 /** The minimal subset of the WebSocket surface this file depends on -
  * satisfied by both NodeWebSocket and (for tests) hand-built fakes. */
 export interface WebSocketLike {
-  addEventListener(type: string, listener: (event: unknown) => void, options?: { once?: boolean }): void;
+  addEventListener(
+    type: string,
+    listener: (event: unknown) => void,
+    options?: { once?: boolean },
+  ): void;
   removeEventListener(type: string, listener: (event: unknown) => void): void;
   send(data: string): void;
   close(): void;
