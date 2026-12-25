@@ -19,7 +19,10 @@ beforeEach(() => {
 });
 
 function buildService(): CdpAmazonAuthService {
-  return new CdpAmazonAuthService(() => "/tmp/kindle-bridge-test-profile", new Logger({ level: "error" }));
+  return new CdpAmazonAuthService(
+    () => "/tmp/kindle-bridge-test-profile",
+    new Logger({ level: "error" }),
+  );
 }
 
 describe("CdpAmazonAuthService", () => {

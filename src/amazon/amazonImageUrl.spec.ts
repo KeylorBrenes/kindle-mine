@@ -21,9 +21,9 @@ describe("upsizeCoverImageUrl", () => {
   });
 
   it("accepts a custom target size", () => {
-    expect(
-      upsizeCoverImageUrl("https://m.media-amazon.com/images/I/abc._SY160.jpg", 800),
-    ).toBe("https://m.media-amazon.com/images/I/abc._SY800.jpg");
+    expect(upsizeCoverImageUrl("https://m.media-amazon.com/images/I/abc._SY160.jpg", 800)).toBe(
+      "https://m.media-amazon.com/images/I/abc._SY800.jpg",
+    );
   });
 
   it("leaves a URL with no recognized size suffix untouched", () => {

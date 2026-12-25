@@ -15,7 +15,7 @@ import { connect as netConnect, type Socket } from "node:net";
  * itself is up and the port is open. A raw `net.Socket` is not subject
  * to that policy, so hand-rolling just enough of the WebSocket
  * handshake and frame format to carry CDP's JSON-RPC messages avoids
- * the restriction entirely - see docs/architecture.md §4.
+ * the restriction entirely - see docs/upstream/architecture.md §4.
  *
  * This only implements what CdpConnection.ts needs: opening handshake,
  * text-frame send/receive, close frames, and responding to pings - not

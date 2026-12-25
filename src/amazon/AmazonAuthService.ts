@@ -15,7 +15,7 @@ const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000;
  * rendered in a real, separate Chrome/Edge/Chromium process driven via
  * CDP (see cdp/CdpBrowser.ts) - not a window or webview embedded in
  * Obsidian's own Electron process. This is the third design tried for
- * this: see docs/risks.md R-05 for why both an embedded
+ * this: see docs/upstream/risks.md R-05 for why both an embedded
  * `remote.BrowserWindow` and an embedded `<webview>` were abandoned
  * (navigation was silently redirected to the system browser by
  * something outside this plugin's control, confirmed independent of

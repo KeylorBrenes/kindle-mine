@@ -1,0 +1,9 @@
+[Unit]
+Description=Mine Kindle highlights into Anki
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/pnpm:%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/kindle-mine-run
+TimeoutStartSec=15min

@@ -13,7 +13,7 @@ const WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
  * This is what actually gives confidence in a hand-rolled RFC 6455
  * implementation, given CdpConnection.ts depends on this working
  * correctly against Chrome's real DevTools WebSocket server - see
- * docs/architecture.md §4 for why the DOM `WebSocket` couldn't be used
+ * docs/upstream/architecture.md §4 for why the DOM `WebSocket` couldn't be used
  * instead.
  */
 

@@ -18,7 +18,7 @@ describe("parseAmazonDate", () => {
   it("falls back to English parsing for the jp region when the Japanese format doesn't match (confirmed live, 2026-08-10)", () => {
     // A real JP-region account was observed rendering this date in
     // English ("Sunday, August 9, 2026") rather than Japanese - see
-    // docs/risks.md R-02. Falling through to the generic parser
+    // docs/upstream/risks.md R-02. Falling through to the generic parser
     // recovers it instead of silently dropping it.
     expect(parseAmazonDate("August 1, 2026", getAmazonRegion("jp"))).toBe("2026-08-01");
     expect(parseAmazonDate("Sunday, August 9, 2026", getAmazonRegion("jp"))).toBe("2026-08-09");

@@ -7,7 +7,7 @@ import { join } from "node:path";
  * was tried and found impossible to distribute as the single-file
  * `main.js` Obsidian Community Plugins expect (playwright-core reads
  * sibling files via `__dirname`-relative paths at runtime, which don't
- * survive esbuild bundling into one file) - see docs/risks.md R-05.
+ * survive esbuild bundling into one file) - see docs/upstream/risks.md R-05.
  * This only ever looks for a browser already installed by the user; it
  * never downloads one.
  */
@@ -15,7 +15,7 @@ export class BrowserNotFoundError extends Error {
   constructor() {
     super(
       "Could not find an installed Chrome, Edge, Chromium, or Brave browser. " +
-        "Kindle Bridge needs one of these installed to sign in to Amazon.",
+        "kindle-mine needs one of these installed to sign in to Amazon.",
     );
     this.name = "BrowserNotFoundError";
   }
@@ -55,6 +55,8 @@ function linuxCandidates(): string[] {
     "/usr/bin/chromium",
     "/usr/bin/microsoft-edge-stable",
     "/usr/bin/microsoft-edge",
+    "/usr/bin/brave",
+    "/usr/bin/brave-browser",
     "/snap/bin/chromium",
   ];
 }

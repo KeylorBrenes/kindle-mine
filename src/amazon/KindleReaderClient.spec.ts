@@ -5,7 +5,11 @@ import { AmazonSessionExpiredError } from "./AmazonSessionService";
 import { BrowserNotFoundError } from "./cdp/browserExecutable";
 import { CdpBrowser, type CdpPage } from "./cdp/CdpBrowser";
 import { ANNOTATION_SELECTOR } from "./KindleAnnotationParser";
-import { CdpKindleReaderClient, HttpTooManyRequestsError, TransientNetworkError } from "./KindleReaderClient";
+import {
+  CdpKindleReaderClient,
+  HttpTooManyRequestsError,
+  TransientNetworkError,
+} from "./KindleReaderClient";
 import { Logger } from "../utils/logger";
 
 vi.mock("./cdp/CdpBrowser", () => ({
@@ -84,9 +88,7 @@ describe("CdpKindleReaderClient", () => {
     const browser = fakeBrowser(page);
     vi.mocked(CdpBrowser.launch).mockResolvedValue(browser as unknown as CdpBrowser);
 
-    await expect(buildClient().fetchBookListHtml(region)).rejects.toThrow(
-      HttpTooManyRequestsError,
-    );
+    await expect(buildClient().fetchBookListHtml(region)).rejects.toThrow(HttpTooManyRequestsError);
     // One attempt only - 429 must never be retried.
     expect(CdpBrowser.launch).toHaveBeenCalledTimes(1);
   });

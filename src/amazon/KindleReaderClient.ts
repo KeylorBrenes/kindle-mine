@@ -6,7 +6,11 @@ import { AmazonSessionExpiredError } from "./AmazonSessionService";
 import type { AmazonRegion } from "./AmazonRegion";
 import { BrowserNotFoundError } from "./cdp/browserExecutable";
 import { CdpBrowser } from "./cdp/CdpBrowser";
-import { ANNOTATION_SELECTOR } from "./KindleAnnotationParser";
+import {
+  ANNOTATION_SELECTOR,
+  CONTINUATION_SELECTOR,
+  type NextPage,
+} from "./KindleAnnotationParser";
 import { safeUrlOrigin } from "./urlSafety";
 
 /**
@@ -14,12 +18,12 @@ import { safeUrlOrigin } from "./urlSafety";
  * allowed to make network requests to Amazon. Enforces request
  * discipline (single in-flight request with a minimum interval between
  * requests, bounded retries on transient errors, hard stop on HTTP 429)
- * - see docs/architecture.md §5. Cross-book concurrency (capped at 1-2)
+ * - see docs/upstream/architecture.md §5. Cross-book concurrency (capped at 1-2)
  * is the caller's (KindleSyncService's) responsibility.
  */
 export interface KindleReaderClient {
   fetchBookListHtml(region: AmazonRegion): Promise<string>;
-  fetchBookAnnotationsHtml(region: AmazonRegion, asin: string): Promise<string>;
+  fetchBookAnnotationsHtml(region: AmazonRegion, asin: string, page?: NextPage): Promise<string>;
 }
 
 export class HttpTooManyRequestsError extends Error {
@@ -59,18 +63,23 @@ export class CdpKindleReaderClient implements KindleReaderClient {
     return this.fetchRenderedHtml(region.notebookUrl, region);
   }
 
-  fetchBookAnnotationsHtml(region: AmazonRegion, asin: string): Promise<string> {
-    // MVP fetches only the first page of annotations for a book; Amazon
-    // paginates heavily-annotated books beyond a per-page limit, which
-    // this client does not yet follow - see docs/risks.md.
-    const url = `${region.notebookUrl}?asin=${encodeURIComponent(asin)}&contentLimitState=`;
+  fetchBookAnnotationsHtml(region: AmazonRegion, asin: string, page?: NextPage): Promise<string> {
+    // One page per call; fetchAllAnnotations() follows the rest.
+    const params = new URLSearchParams({
+      asin,
+      contentLimitState: page?.contentLimitState ?? "",
+    });
+    if (page) {
+      params.set("token", page.token);
+    }
+    const url = `${region.notebookUrl}?${params.toString()}`;
     // Unlike the book list, a book's highlights/notes are fetched and
     // rendered by the page's own JavaScript *after* the `load` event
     // (selecting a book via `?asin=` doesn't itself block page load) -
     // see the CdpPage.waitForSelector doc comment. Waiting for the first
     // annotation to actually appear avoids snapshotting an empty
     // container and treating every book as having zero highlights.
-    return this.fetchRenderedHtml(url, region, ANNOTATION_SELECTOR);
+    return this.fetchRenderedHtml(url, region, page ? CONTINUATION_SELECTOR : ANNOTATION_SELECTOR);
   }
 
   private async fetchRenderedHtml(

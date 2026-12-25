@@ -57,7 +57,6 @@ describe("parseBookList", () => {
       expect(book?.coverImageUrl).toBeUndefined();
       expect(book?.lastAnnotatedAt).toBeUndefined();
     });
-
   });
 
   it("still parses the last-annotated date when a JP-region account rendered it in English (confirmed live, 2026-08-10)", () => {
