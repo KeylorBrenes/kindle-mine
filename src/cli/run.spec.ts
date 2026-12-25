@@ -10,7 +10,7 @@ import { pageHtml, type Row } from "../tests/notebookHtml";
 import { run } from "./run";
 
 interface Pending {
-  items: { id: string; kind: string; text: string; note?: string }[];
+  items: { id: string; text: string; note?: string }[];
   waiting: number;
   leftToday: number;
 }
@@ -69,31 +69,33 @@ describe("kindle-mine", () => {
 
     rows.push({ text: "She held a grudge.", note: "grudge", location: 2 });
     expect(await cli("sync")).toMatchObject({ ok: true, added: 1, available: 1 });
-    expect((await pending()).items).toMatchObject([
-      { kind: "vocabulary", text: "She held a grudge.", note: "grudge" },
-    ]);
+    expect((await pending()).items).toMatchObject([{ text: "She held a grudge.", note: "grudge" }]);
     expect(await cli("sync")).toMatchObject({ added: 0 });
   });
 
-  it("maps colors to what the reader wants, and a note overrides pink", async () => {
+  it("passes notes through and leaves out highlights marked with an x", async () => {
     rows = [
-      { text: "Yellow.", color: "yellow", location: 1 },
-      { text: "Blue.", color: "blue", location: 2 },
-      { text: "Orange.", color: "orange", location: 3 },
-      { text: "Pink.", color: "pink", location: 4 },
-      { text: "Pink with note.", color: "pink", note: "why?", location: 5 },
+      { text: "No note.", location: 1 },
+      { text: "Doubt.", note: "no entiendo la estructura", location: 2 },
+      { text: "Just liked it.", note: " X ", location: 3 },
     ];
     await cli("follow", "B1", "--include-old");
-    expect((await pending()).items.map((i) => [i.text, i.kind])).toEqual([
-      ["Yellow.", "vocabulary"],
-      ["Blue.", "grammar"],
-      ["Orange.", "sentence"],
-      ["Pink with note.", "vocabulary"],
+    expect((await pending()).items.map((i) => [i.text, i.note])).toEqual([
+      ["No note.", undefined],
+      ["Doubt.", "no entiendo la estructura"],
     ]);
 
-    rows[3] = { text: "Pink.", color: "blue", location: 4 };
+    rows[2] = { text: "Just liked it.", note: "liked", location: 3 };
     await cli("sync");
-    expect((await pending()).items.map((i) => i.text)).toContain("Pink.");
+    expect((await pending()).items.map((i) => i.text)).toContain("Just liked it.");
+  });
+
+  it("counts both cards of one highlight towards the cap", async () => {
+    rows = Array.from({ length: 5 }, (_, i) => ({ text: `Sentence ${i}.`, location: i + 1 }));
+    await cli("follow", "B1", "--include-old");
+    const [first] = (await pending()).items;
+    await cli("done", first?.id ?? "", "--note-id", "1", "--note-id", "2");
+    expect(await pending()).toMatchObject({ waiting: 4, leftToday: 3 });
   });
 
   it("caps cards per local day and keeps the rest queued", async () => {

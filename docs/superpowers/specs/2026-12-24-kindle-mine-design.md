@@ -37,27 +37,14 @@ Fork de `x5gtrn/kindle-bridge` (MIT; se conserva el aviso de licencia).
 ## Cambios al código heredado
 
 1. **Paginación.** Hoy solo se lee la primera página de cada libro. Seguir los campos ocultos `.kp-notebook-annotations-next-page-start` y `.kp-notebook-content-limit-state` hasta que no haya token. Cortar con error si un token se repite.
-2. **Color.** Leerlo de la clase `kp-notebook-highlight-<color>`.
-3. **Margen de fecha.** `needsSync` compara la fecha de Amazon con el día UTC. En Costa Rica (UTC-6), un subrayado hecho de noche podría quedar fuera. Volver a revisar todo libro anotado en los 2 días previos a la última sincronización; el `id` evita duplicados.
-4. **Fallo visible.** Si un libro que tenía subrayados devuelve cero, informar un error, no "nada nuevo".
+2. **Margen de fecha.** `needsSync` compara la fecha de Amazon con el día UTC. En Costa Rica (UTC-6), un subrayado hecho de noche podría quedar fuera. Volver a revisar todo libro anotado en los 2 días previos a la última sincronización; el `id` evita duplicados.
+3. **Fallo visible.** Si un libro que tenía subrayados devuelve cero, informar un error, no "nada nuevo".
 
 ## Formato al leer
 
-Se subraya la oración completa. El color dice qué hacer:
+Se subraya la oración completa. La nota es opcional y dice, con palabras libres, qué no se entendió. Una `x` significa que no hace falta tarjeta.
 
-| Color | Significado |
-| --- | --- |
-| Amarillo | Vocabulario |
-| Azul | Gramática |
-| Rosa | Solo me gustó: no crear tarjeta |
-| Naranja | No entendí la oración completa |
-
-La nota es opcional y manda sobre el color:
-
-- `grudge`: la palabra que interesa
-- `¿por qué had been?`: una duda concreta
-
-Sin nota, Claude elige la palabra o estructura menos común que no esté ya en Anki.
+Se descartó clasificar por color: obligaba a diagnosticar la duda justo cuando no se entiende la oración, y las categorías se solapan. En los primeros 53 subrayados reales solo se usó un color. El LLM diagnostica y crea una tarjeta, o dos si bloquean una palabra y la estructura.
 
 ## Elegir novelas
 
@@ -80,7 +67,7 @@ Todos los comandos aceptan `--json` y devuelven un código de salida distinto de
 
 ## Estado
 
-`~/.local/share/kindle-mine/state.json`, indexado por el `id` del subrayado (SHA-256 de región, libro, tipo, posición y texto). Guarda `contentHash`, libro, texto, nota, color, estado (`pending`, `done`, `skipped`), `ankiNoteId` y fechas. Se escribe en un archivo temporal y luego se renombra.
+`~/.local/share/kindle-mine/state.json`, indexado por el `id` del subrayado (SHA-256 de región, libro, tipo, posición y texto). Guarda `contentHash`, libro, texto, nota, estado (`pending`, `done`, `skipped`), `ankiNoteIds` y fechas. Se escribe en un archivo temporal y luego se renombra.
 
 Si cambia el `contentHash` de un pendiente, se actualiza. Si ya está `done`, no se toca la tarjeta.
 
@@ -115,13 +102,13 @@ Timer de usuario de systemd con `Persistent=true`: ejecuta `sync` y, solo si hay
 ## Orden de trabajo
 
 1. Fork headless con `login`, `books` y `sync` de una sola novela real. **Si esto falla con la cuenta real, se detiene y se revisa el enfoque.**
-2. Paginación, colores, margen de fecha y estado.
+2. Paginación, margen de fecha y estado.
 3. Skill, probada a mano con 10 oraciones.
 4. Timer, solo cuando las tarjetas convenzan.
 
 ## Cómo se comprueba
 
-- Pruebas con HTML de muestra: varias páginas, cuatro colores, nota editada y token repetido.
+- Pruebas con HTML de muestra: varias páginas, nota editada y token repetido.
 - Dos `sync` seguidos: el segundo reporta cero nuevos.
 - Un fallo de Anki a mitad del lote deja los restantes en `pending`.
 
@@ -129,4 +116,4 @@ Timer de usuario de systemd con `Persistent=true`: ejecuta `sync` y, solo si hay
 
 - La cuenta es de amazon.com.
 - Hay Chrome o Chromium instalado en `/usr/bin`.
-- Colores, notas de texto y tope de 5 tarjetas son propuestas ajustables.
+- Notas de texto y tope de 5 tarjetas son propuestas ajustables.

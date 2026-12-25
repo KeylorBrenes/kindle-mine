@@ -5,7 +5,7 @@ import type { QueueState, SkipReason } from "./highlightQueue";
 export interface Decision {
   status: "done" | "skipped";
   skipReason?: Extract<SkipReason, "old" | "manual">;
-  ankiNoteId?: number;
+  ankiNoteIds?: number[];
   doneAt?: string;
 }
 
@@ -33,7 +33,7 @@ export function exportDevice(state: QueueState, device: string): DeviceFile {
     if (item.status === "done") {
       decisions[item.id] = strongest(decisions[item.id], {
         status: "done",
-        ankiNoteId: item.ankiNoteId,
+        ankiNoteIds: item.ankiNoteIds,
         doneAt: item.doneAt,
       });
     } else if (item.skipReason === "old" || item.skipReason === "manual") {
@@ -111,7 +111,7 @@ export function parseDeviceFile(text: string): DeviceFile | undefined {
         HIGHLIGHT_ID.test(id) &&
         isRecord(d) &&
         (d["status"] === "done"
-          ? Number.isSafeInteger(d["ankiNoteId"]) && isInstant(d["doneAt"])
+          ? isNoteIds(d["ankiNoteIds"]) && isInstant(d["doneAt"])
           : d["status"] === "skipped" && ["old", "manual"].includes(d["skipReason"] as string)),
     );
   return valid ? (value as unknown as DeviceFile) : undefined;
@@ -119,6 +119,10 @@ export function parseDeviceFile(text: string): DeviceFile | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNoteIds(value: unknown): boolean {
+  return Array.isArray(value) && value.length > 0 && value.every(Number.isSafeInteger);
 }
 
 function isInstant(value: unknown): boolean {

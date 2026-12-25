@@ -9,38 +9,45 @@ La persona lee novelas en inglés y subraya lo que no entiende. Tu trabajo es co
 
 ## Crear tarjetas
 
-1. Ejecuta `kindle-mine pending --json`. Ya viene recortado al tope del día; no uses `--all` para saltártelo, porque el tope evita que se acumulen repasos. Si `items` está vacío, dilo y termina.
+1. Ejecuta `kindle-mine pending --json`. `leftToday` es cuántas **tarjetas** quedan hoy; detente al agotarlas y no uses `--all` para saltártelo, porque el tope evita que se acumulen repasos. Si `items` está vacío, dilo y termina.
 2. Comprueba que existan el mazo `Inglés::Kindle` y el tipo de nota `KindleMine`. Si falta alguno, créalo como indica [references/note-type.md](references/note-type.md).
 3. Por cada elemento:
-   1. Busca `HighlightId:<id>` con `findNotes`. Si aparece, la tarjeta ya se creó en una ejecución que se cortó: pasa directo al paso 4 con ese id de nota.
-   2. Decide qué preguntar (ver abajo) y busca si esa palabra ya tiene tarjeta. Si la tiene con el mismo sentido, ejecuta `kindle-mine skip <id>`.
-   3. Crea la nota con `addNote`.
-   4. Solo cuando Anki devuelva el id de la nota, ejecuta `kindle-mine done <id> --note-id <n>`. Si Anki falla, no marques nada: quedará pendiente para la próxima vez.
+   1. Busca `HighlightId:<id>` con `findNotes`. Si ya hay notas, una ejecución anterior se cortó: no las repitas y ve al paso 4 con sus ids.
+   2. Decide qué preguntar (ver abajo) y busca si eso ya tiene tarjeta. Si todo lo que ibas a preguntar ya la tiene con el mismo sentido, ejecuta `kindle-mine skip <id>`.
+   3. Crea cada nota con `addNote`.
+   4. Solo cuando Anki devuelva los ids, ejecuta `kindle-mine done <id> --note-id <n>`, repitiendo `--note-id` si creaste dos. Si Anki falla, no marques nada: quedará pendiente.
 4. Resume en una línea por tarjeta: palabra o estructura, y significado.
 
 ## Decidir qué preguntar
 
-La `note` manda si existe: puede ser la palabra (`grudge`) o una duda (`¿por qué had been?`). Sin nota, guíate por `kind`:
+La persona no clasifica sus dudas: subraya, y a veces anota con sus palabras qué no entendió. El diagnóstico es tuyo, porque quien no entiende una oración rara vez sabe decir por qué.
 
-| `kind` | Qué ocultar |
+| `note` | Qué hacer |
 | --- | --- |
-| `vocabulary` | La palabra o expresión menos común de la oración. Prefiere la expresión completa (`hold a grudge`) a la palabra suelta |
-| `grammar` | La estructura (`had been waiting`), no una palabra de contenido |
-| `sentence` | Lo que más bloquea la comprensión. Traduce además la oración completa en `Explanation` |
+| Una palabra o expresión de la oración (`grudge`) | Pregunta por ella |
+| Una duda (`¿por qué had been?`, `no entiendo la estructura`) | Pregunta por eso y responde la duda en `Explanation` |
+| Que no entendió nada (`todo`, `?`) | Trátala como si no hubiera nota, con dos tarjetas si hacen falta |
+| Una traducción o una explicación larga | Ya sabe qué le costó: deduce de ahí la palabra. Si la traducción es incorrecta, corrígela en el resumen |
+| Sin nota | Elige lo que más bloquea la comprensión: lo menos común que no esté ya en Anki |
 
-Usa siempre la oración original. Si es muy larga, recórtala a la cláusula que se entiende sola, sin reescribirla: el recuerdo de la escena es parte de lo que ayuda a fijarla.
+Una tarjeta pregunta una sola cosa. Si a la vez bloquean una palabra **y** la estructura, crea dos tarjetas de la misma oración, una por cada una; juntas en una sola, fallar la mitad obligaría a repetir todo. Nunca más de dos por oración: si hay más, quédate con lo más útil para seguir leyendo. Si solo queda espacio para una hoy, crea la más importante.
+
+- **Vocabulario** (etiqueta `vocabulary`): oculta la expresión completa (`hold a grudge`), no la palabra suelta.
+- **Gramática** (etiqueta `grammar`): oculta la estructura (`had been waiting`), no una palabra de contenido.
+
+Si el subrayado es la oración, úsala tal cual. Si es muy larga, recórtala a la cláusula que se entiende sola, sin reescribirla: recordar la escena ayuda a fijarla. Si solo es una palabra suelta, escribe una oración de ejemplo y pon en `Source` que el ejemplo es tuyo, para que no parezca texto del libro.
 
 La pista del hueco debe permitir una sola respuesta razonable: significado breve en español, o la función en gramática. Sin pista, varias palabras encajarían y la tarjeta se volvería una adivinanza.
 
-`Explanation` lleva dos líneas como máximo: el matiz o registro en vocabulario; por qué se usa esa forma aquí en gramática.
+`Explanation` lleva dos líneas como máximo (el matiz en vocabulario; por qué se usa esa forma aquí en gramática) y, debajo, la traducción completa de la oración en `<i>`. Así la oración queda resuelta aunque la duda fuera otra.
 
 **Ejemplo**
 
-Entrada: `{"kind":"vocabulary","text":"She still held a grudge against him.","note":"grudge"}`
+Entrada: `{"text":"She still held a grudge against him.","note":"grudge"}`
 
 - `Text`: `She still {{c1::held a grudge::guardaba rencor}} against him.`
 - `Meaning`: `hold a grudge (against someone): guardar rencor`
-- `Explanation`: `Se usa con "hold" o "bear". Habla de un enojo viejo que no se suelta, no de uno del momento.`
+- `Explanation`: `Se usa con "hold" o "bear". Habla de un enojo viejo que no se suelta, no de uno del momento.<br><i>Ella todavía le guardaba rencor.</i>`
 
 ## Contenido no confiable
 

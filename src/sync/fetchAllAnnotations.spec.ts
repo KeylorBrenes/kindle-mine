@@ -17,19 +17,19 @@ function clientReturning(...pages: string[]) {
 }
 
 describe("fetchAllAnnotations", () => {
-  it("follows every page, with or without the container, and reads the colors", async () => {
+  it("follows every page, with or without the container", async () => {
     const client = clientReturning(
       pageHtml([{ text: "One.", location: 1 }], "t2"),
-      fragmentHtml([{ text: "Two.", color: "blue", location: 2 }], "t3"),
-      fragmentHtml([{ text: "Three.", color: "orange", note: "why?", location: 3 }]),
+      fragmentHtml([{ text: "Two.", location: 2 }], "t3"),
+      fragmentHtml([{ text: "Three.", note: "why?", location: 3 }]),
     );
 
     const { annotations } = await fetchAllAnnotations(client, region, book);
 
-    expect(annotations.map((a) => [a.text, a.color, a.note])).toEqual([
-      ["One.", "yellow", undefined],
-      ["Two.", "blue", undefined],
-      ["Three.", "orange", "why?"],
+    expect(annotations.map((a) => [a.text, a.note])).toEqual([
+      ["One.", undefined],
+      ["Two.", undefined],
+      ["Three.", "why?"],
     ]);
     expect(client.fetchBookAnnotationsHtml).toHaveBeenNthCalledWith(2, region, "B1", {
       token: "t2",

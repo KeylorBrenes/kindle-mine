@@ -7,7 +7,7 @@ import { KindleParseError } from "../amazon/KindleParseError";
 import { HttpTooManyRequestsError, type KindleReaderClient } from "../amazon/KindleReaderClient";
 import {
   allPending,
-  doneToday,
+  cardsToday,
   findItem,
   followedBooks,
   markDone,
@@ -29,7 +29,7 @@ export const HELP = `kindle-mine: mine your Kindle highlights into Anki
   unfollow <id>                 Stop mining a book
   sync                          Fetch new highlights from followed books
   pending [--limit N] [--all]   Highlights waiting for a card, within today's cap
-  done <id> --note-id <N>       Record the Anki note made from a highlight
+  done <id> --note-id <N>       Record the Anki note made from a highlight (repeat for two)
   skip <id>                     Dismiss a highlight
   share <target> | off          Share the queue between computers through an rclone remote
   status                        Queue summary (does not contact Amazon)
@@ -138,7 +138,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
       "include-old": { type: "boolean" },
       all: { type: "boolean" },
       limit: { type: "string" },
-      "note-id": { type: "string" },
+      "note-id": { type: "string", multiple: true },
     },
   });
   const [command, target] = positionals;
@@ -278,20 +278,19 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
         : takePending(state, { limit, dailyCap: config.dailyCap, now });
       return {
         data: {
-          items: items.map(({ id, kind, text, note, bookTitle, location }) => ({
+          items: items.map(({ id, text, note, bookTitle, location }) => ({
             id,
-            kind,
             text,
             note,
             bookTitle,
             location,
           })),
           waiting: waiting.length,
-          leftToday: Math.max(0, config.dailyCap - doneToday(state, now)),
+          leftToday: Math.max(0, config.dailyCap - cardsToday(state, now)),
         },
         text:
           items
-            .map((i) => `${i.id.slice(0, 12)} [${i.kind}] ${i.text}${i.note ? ` (${i.note})` : ""}`)
+            .map((i) => `${i.id.slice(0, 12)} ${i.text}${i.note ? ` (${i.note})` : ""}`)
             .join("\n") || "Nothing to do.",
       };
     }
@@ -299,10 +298,13 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
     case "done":
       return store.withLock(async () => {
         const id = required(target, "done <id> --note-id <N>");
-        const noteId = positive(required(values["note-id"], "--note-id <N>"), "--note-id");
+        const noteIds = (values["note-id"] ?? []).map((value) => positive(value, "--note-id"));
+        if (noteIds.length === 0) {
+          throw new UsageError("Missing argument: --note-id <N>");
+        }
         const state = store.readState();
         const item = findItem(state, id);
-        markDone(item, noteId, now.toISOString());
+        markDone(item, noteIds, now.toISOString());
         store.writeState(state);
         await shared.push(state);
         return { data: { id: item.id }, text: "Recorded." };
@@ -354,13 +356,13 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
         device: config.device,
         remote: config.remote ?? null,
         waiting: allPending(state).length,
-        doneToday: doneToday(state, now),
+        cardsToday: cardsToday(state, now),
         dailyCap: config.dailyCap,
         lastSync,
       };
       return {
         data,
-        text: `Books: ${data.followed.length}\nWaiting: ${data.waiting}\nToday: ${data.doneToday}/${data.dailyCap}\nLast sync: ${lastSync ?? "never"}\nShared folder: ${config.remote ?? "none"}`,
+        text: `Books: ${data.followed.length}\nWaiting: ${data.waiting}\nToday: ${data.cardsToday}/${data.dailyCap}\nLast sync: ${lastSync ?? "never"}\nShared folder: ${config.remote ?? "none"}`,
       };
     }
 

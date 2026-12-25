@@ -1,11 +1,9 @@
-import type { HighlightColor, KindleAnnotation } from "../models/KindleAnnotation";
+import type { KindleAnnotation } from "../models/KindleAnnotation";
 import type { KindleBook } from "../models/KindleBook";
 import { applyDecisions, type Decision, type FollowRecord } from "./shared";
 
 export type QueueStatus = "pending" | "done" | "skipped";
-/** What the reader asked for by picking a highlight color. */
-export type MiningKind = "vocabulary" | "grammar" | "sentence";
-export type SkipReason = "color" | "old" | "removed" | "manual";
+export type SkipReason = "note" | "old" | "removed" | "manual";
 
 export interface QueueItem {
   id: string;
@@ -14,12 +12,10 @@ export interface QueueItem {
   bookTitle: string;
   text: string;
   note?: string;
-  color?: HighlightColor;
-  kind: MiningKind;
   location?: string;
   status: QueueStatus;
   skipReason?: SkipReason;
-  ankiNoteId?: number;
+  ankiNoteIds?: number[];
   addedAt: string;
   doneAt?: string;
 }
@@ -51,25 +47,14 @@ export function emptyState(): QueueState {
   return { version: 1, items: {}, syncedAt: {}, follows: {}, decisions: {} };
 }
 
-function kindFor(color: HighlightColor | undefined): MiningKind {
-  switch (color) {
-    case "blue":
-      return "grammar";
-    case "orange":
-      return "sentence";
-    default:
-      return "vocabulary";
-  }
-}
-
-/** Pink means "I just liked it", unless a note asks something. */
+/** A lone "x" as the note means "I just liked it": no card. */
 function isKeepsake(annotation: KindleAnnotation): boolean {
-  return annotation.color === "pink" && annotation.note === undefined;
+  return annotation.note?.trim().toLowerCase() === "x";
 }
 
 /**
  * Folds one book's complete set of annotations into the queue. Only
- * pending items (and ones skipped by color) ever change: once a card
+ * pending items (and ones skipped by their note) ever change: once a card
  * exists, or the reader dismissed a highlight, a sync leaves it alone.
  */
 export function mergeBook(
@@ -88,13 +73,13 @@ export function mergeBook(
     }
     present.add(annotation.id);
     const existing = state.items[annotation.id];
-    if (existing && existing.status !== "pending" && existing.skipReason !== "color") {
+    if (existing && existing.status !== "pending" && existing.skipReason !== "note") {
       continue;
     }
 
     const keepsake = isKeepsake(annotation);
     const skipReason: SkipReason | undefined =
-      options.markOld && !existing ? "old" : keepsake ? "color" : undefined;
+      options.markOld && !existing ? "old" : keepsake ? "note" : undefined;
     const next: QueueItem = {
       id: annotation.id,
       contentHash: annotation.contentHash,
@@ -102,8 +87,6 @@ export function mergeBook(
       bookTitle: book.title,
       text: annotation.text,
       note: annotation.note,
-      color: annotation.color,
-      kind: kindFor(annotation.color),
       location: annotation.location,
       status: skipReason ? "skipped" : "pending",
       skipReason,
@@ -114,7 +97,7 @@ export function mergeBook(
       if (next.status === "pending") {
         result.added += 1;
       }
-    } else if (existing.contentHash !== next.contentHash || existing.color !== next.color) {
+    } else if (existing.contentHash !== next.contentHash) {
       result.updated += 1;
     }
     state.items[annotation.id] = next;
@@ -147,13 +130,20 @@ function localDay(instant: Date): string {
   return `${instant.getFullYear()}-${instant.getMonth() + 1}-${instant.getDate()}`;
 }
 
-/** Cards already made today on any device, on the reader's own calendar. */
-export function doneToday(state: QueueState, now: Date): number {
+/** Cards already made today on any device, on the reader's own calendar.
+ * A highlight can yield two, and both count. */
+export function cardsToday(state: QueueState, now: Date): number {
   const today = localDay(now);
-  const ids = [...Object.entries(state.decisions), ...Object.entries(state.items)]
-    .filter(([, { doneAt }]) => doneAt !== undefined && localDay(new Date(doneAt)) === today)
-    .map(([id]) => id);
-  return new Set(ids).size;
+  const byHighlight = new Map<string, number>();
+  for (const [id, { doneAt, ankiNoteIds }] of [
+    ...Object.entries(state.decisions),
+    ...Object.entries(state.items),
+  ]) {
+    if (doneAt !== undefined && localDay(new Date(doneAt)) === today) {
+      byHighlight.set(id, ankiNoteIds?.length ?? 1);
+    }
+  }
+  return [...byHighlight.values()].reduce((sum, cards) => sum + cards, 0);
 }
 
 export function followedBooks(state: QueueState): { id: string; title: string }[] {
@@ -178,7 +168,7 @@ export function takePending(
   state: QueueState,
   options: { limit: number; dailyCap: number; now: Date },
 ): QueueItem[] {
-  const left = Math.max(0, options.dailyCap - doneToday(state, options.now));
+  const left = Math.max(0, options.dailyCap - cardsToday(state, options.now));
   return allPending(state).slice(0, Math.min(options.limit, left));
 }
 
@@ -195,12 +185,12 @@ export function findItem(state: QueueState, idOrPrefix: string): QueueItem {
   return match;
 }
 
-export function markDone(item: QueueItem, ankiNoteId: number, now: string): void {
+export function markDone(item: QueueItem, ankiNoteIds: number[], now: string): void {
   if (item.status !== "pending") {
     throw new QueueError(`Highlight ${item.id.slice(0, 12)} is already ${item.status}.`);
   }
   item.status = "done";
-  item.ankiNoteId = ankiNoteId;
+  item.ankiNoteIds = ankiNoteIds;
   item.doneAt = now;
 }
 

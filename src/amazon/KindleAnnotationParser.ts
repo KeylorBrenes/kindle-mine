@@ -1,4 +1,4 @@
-import type { AnnotationType, HighlightColor, KindleAnnotation } from "../models/KindleAnnotation";
+import type { AnnotationType, KindleAnnotation } from "../models/KindleAnnotation";
 import { normalizeForHash, sha256Hex } from "../utils/hash";
 import type { AmazonRegion } from "./AmazonRegion";
 import { elementAttr, elementText, parseHtmlDocument } from "./htmlDocument";
@@ -28,7 +28,6 @@ export const CONTINUATION_SELECTOR = "div.a-row.a-spacing-base #kp-annotation-lo
 const FRAGMENT_ROW_SELECTOR = "div.a-row.a-spacing-base";
 const NEXT_PAGE_TOKEN_SELECTOR = ".kp-notebook-annotations-next-page-start";
 const CONTENT_LIMIT_STATE_SELECTOR = ".kp-notebook-content-limit-state";
-const HIGHLIGHT_COLOR_PATTERN = /kp-notebook-highlight-(yellow|blue|pink|orange)\b/;
 
 export interface NextPage {
   token: string;
@@ -71,11 +70,6 @@ function annotationRows(document: Document): Element[] {
   return Array.from(document.querySelectorAll(FRAGMENT_ROW_SELECTOR)).filter(
     (el) => el.querySelector("#kp-annotation-location") !== null,
   );
-}
-
-function parseColor(el: Element): HighlightColor | undefined {
-  const className = elementAttr(el.querySelector(".kp-notebook-highlight"), "class") ?? "";
-  return HIGHLIGHT_COLOR_PATTERN.exec(className)?.[1] as HighlightColor | undefined;
 }
 
 /**
@@ -152,7 +146,6 @@ export function parseAnnotations(
       type,
       text,
       note: type === "highlight" ? note : undefined,
-      color: parseColor(el),
       location,
       sourceUrl: location
         ? `${region.kindleReaderUrl}/notebook?asin=${bookId}&location=${location}`
