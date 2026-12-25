@@ -25,8 +25,8 @@
 ## Tareas
 
 - [x] 1. Quitar Obsidian; pnpm, build y lint propios; las pruebas heredadas siguen pasando.
-- [x] 2. Parser y cliente: color, paginación, subrayados ocultos y margen de fecha.
-- [x] 3. Cola: `state.json`, `config.json`, clasificación por color, tope diario y candado.
+- [x] 2. Parser y cliente: paginación, subrayados ocultos y margen de fecha.
+- [x] 3. Cola: `state.json`, `config.json`, tope diario y candado.
 - [x] 4. CLI: `login`, `logout`, `books`, `follow`, `unfollow`, `sync`, `pending`, `done`, `skip`, `status`.
 - [x] 5. Prueba de punta a punta con un navegador real contra un Amazon simulado.
 - [x] 6. Skill, ejecutor y timer de systemd (sin activar), README y CI.

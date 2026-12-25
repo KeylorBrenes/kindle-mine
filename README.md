@@ -22,36 +22,29 @@ Subrayas en Kindle  →  kindle-mine baja lo nuevo  →  un LLM crea la tarjeta 
 
 **Subraya la oración completa, no solo la palabra.** Así la tarjeta conserva la escena que leíste, y recordar el contexto ayuda a fijar la palabra.
 
-### Los colores
-
-Al subrayar, Kindle te deja elegir un color. Ese color decide qué pasa con la oración:
-
-| Color | Úsalo cuando… | Qué obtienes | Etiqueta en Anki |
-| --- | --- | --- | --- |
-| 🟡 Amarillo | No conoces una palabra o expresión | Tarjeta de vocabulario | `vocabulary` |
-| 🔵 Azul | Entiendes las palabras, pero no la estructura | Tarjeta de gramática | `grammar` |
-| 🟠 Naranja | No entiendes la oración | Tarjeta de lo que más la bloquea, con la traducción completa | `sentence` |
-| 🩷 Rosa | Solo te gustó la frase | Nada: no entra en la cola | — |
-
-Si dudas, usa amarillo. Todas las tarjetas llevan además la etiqueta `kindle`, así que en Anki puedes repasar solo gramática buscando `tag:kindle tag:grammar`.
-
-¿Te equivocaste de color? Cámbialo en Kindle: se corrige en el siguiente `sync`, siempre que la tarjeta aún no exista.
+**El color no importa:** usa el que quieras. Tampoco tienes que saber si lo que te falla es el vocabulario o la gramática; de eso se encarga el LLM.
 
 ### Las notas
 
-Son opcionales. Sirven para señalar algo exacto, y mandan sobre lo que el LLM habría elegido:
+Son opcionales. Si quieres, anota qué no entendiste, con tus palabras:
 
-| Nota | Resultado |
+| Nota | Qué obtienes |
 | --- | --- |
-| *(sin nota)* | El LLM elige la palabra o estructura menos común |
-| `grudge` | La tarjeta pregunta por esa palabra |
-| `¿por qué had been?` | La explicación responde esa duda |
+| *(sin nota)* | El LLM decide qué es lo que más cuesta |
+| `grudge` | Una tarjeta sobre esa palabra |
+| `¿por qué had been?` | Una tarjeta sobre esa estructura, con la respuesta a tu duda |
+| `todo` | Hasta dos tarjetas: la palabra y la estructura que más bloquean |
+| `x` | Nada: solo te gustó la frase |
 
-No hace falta que escribas la traducción. Un subrayado rosa **con** nota sí genera tarjeta.
+No hay palabras clave que memorizar, salvo la `x`. Tampoco hace falta escribir la traducción: cada tarjeta trae la oración completa traducida al reverso.
+
+Si una palabra **y** la estructura te frenan a la vez, salen dos tarjetas de la misma oración. Así cada una se repasa a su ritmo.
+
+En Anki, todas llevan la etiqueta `kindle`, más `vocabulary` o `grammar`. Para repasar solo gramática, busca `tag:kindle tag:grammar`.
 
 ### Ejemplo
 
-Subrayas en amarillo, con la nota `grudge`:
+Subrayas esta oración y anotas `grudge`:
 
 > She still held a grudge against him.
 
@@ -66,6 +59,8 @@ Intentas decirlo en voz alta y la volteas:
 > **hold a grudge (against someone): guardar rencor**
 >
 > Habla de un enojo viejo que no se suelta, no de uno del momento.
+>
+> *Ella todavía le guardaba rencor.*
 
 ## Instalación
 

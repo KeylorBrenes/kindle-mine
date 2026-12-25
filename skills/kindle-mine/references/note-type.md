@@ -22,11 +22,11 @@ Crea el mazo con `createDeck` y el tipo con `createModel`:
 | --- | --- |
 | `Text` | Oración con el hueco: `{{c1::respuesta::pista}}` |
 | `Meaning` | Forma base y significado en este contexto |
-| `Explanation` | Dos líneas como máximo |
+| `Explanation` | Dos líneas como máximo y, debajo, la traducción completa en `<i>` |
 | `Sentence` | La misma oración, sin hueco; Anki la lee en voz alta |
-| `Source` | Título del libro |
+| `Source` | Título del libro; si el ejemplo es tuyo, dilo |
 | `HighlightId` | `id` completo del subrayado; evita duplicados |
 
-Etiquetas: `kindle` y el `kind` (`vocabulary`, `grammar` o `sentence`).
+Etiquetas: `kindle` y `vocabulary` o `grammar`, según lo que pregunte la tarjeta.
 
 El audio usa la voz del dispositivo. AnkiDroid la trae; Anki en Linux puede necesitar un complemento de voz, y si no lo tiene la tarjeta funciona igual, sin audio.

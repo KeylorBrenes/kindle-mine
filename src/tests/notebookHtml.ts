@@ -1,14 +1,13 @@
 export interface Row {
   text?: string;
   note?: string;
-  color?: string;
   location: number;
 }
 
-export function rowHtml({ text = "", note = "", color = "yellow", location }: Row): string {
+export function rowHtml({ text = "", note = "", location }: Row): string {
   return `<div id="a${location}" class="a-row a-spacing-base">
     <input type="hidden" value="${location}" id="kp-annotation-location" />
-    <div class="a-row kp-notebook-highlight kp-notebook-selectable kp-notebook-highlight-${color}"><span id="highlight">${text}</span></div>
+    <div class="a-row kp-notebook-highlight kp-notebook-selectable kp-notebook-highlight-yellow"><span id="highlight">${text}</span></div>
     <div class="a-row kp-notebook-note"><span id="note">${note}</span></div>
   </div>`;
 }

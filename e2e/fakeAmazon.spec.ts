@@ -30,7 +30,7 @@ function page(url: URL): string {
       <h2 class="kp-notebook-searchable">Novel</h2></div></div>`;
   }
   if (url.searchParams.get("token") === "p2") {
-    return fragmentHtml([{ text: "He had been waiting.", color: "blue", location: 90 }]);
+    return fragmentHtml([{ text: "He had been waiting.", location: 90 }]);
   }
   const rows = rowHtml({ text: "She held a grudge.", note: "grudge", location: 10 });
   return `<div id="kp-notebook-annotations"></div><script>
@@ -137,10 +137,7 @@ describe.skipIf(!BROWSER)("built CLI with a real browser", () => {
     expect(await cli("follow", "B1", "--include-old")).toMatchObject({ book: { added: 2 } });
     expect(await cli("sync")).toMatchObject({ ok: true, added: 0 });
     expect(await cli("pending")).toMatchObject({
-      items: [
-        { kind: "vocabulary", text: "She held a grudge.", note: "grudge" },
-        { kind: "grammar", text: "He had been waiting." },
-      ],
+      items: [{ text: "She held a grudge.", note: "grudge" }, { text: "He had been waiting." }],
     });
   });
 });
