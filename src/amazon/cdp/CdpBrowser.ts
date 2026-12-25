@@ -237,6 +237,11 @@ export class CdpBrowser {
       "--remote-debugging-port=0",
       "--no-first-run",
       "--no-default-browser-check",
+      // Sign-in runs in a desktop session and syncs may run from a systemd
+      // timer. With a keyring, the second cannot decrypt the cookies the
+      // first one stored, and the session looks expired. The profile
+      // directory's 0700 mode is what protects them instead.
+      ...(process.platform === "linux" ? ["--password-store=basic"] : []),
       ...(options.headless ? ["--headless=new"] : []),
       // Always launch blank; callers create their own page via
       // newPage() + navigate() so there's a single, consistent code
@@ -250,7 +255,8 @@ export class CdpBrowser {
     // release scanner flags as direct filesystem access outside the
     // Vault API. A real launch failure (timeout, singleton lock, etc.)
     // is not ENOENT and must not fall through to a different browser.
-    for (const executablePath of candidatesForPlatform(platform())) {
+    const override = process.env["KINDLE_MINE_BROWSER"];
+    for (const executablePath of override ? [override] : candidatesForPlatform(platform())) {
       const childProcess = spawn(executablePath, args, { stdio: ["ignore", "pipe", "pipe"] });
       try {
         const webSocketDebuggerUrl = await waitForDevToolsUrl(

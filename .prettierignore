@@ -2,3 +2,5 @@ node_modules
 main.js
 coverage
 dist
+src/tests/fixtures/
+pnpm-lock.yaml
