@@ -16,7 +16,7 @@ Subrayas en Kindle  →  kindle-mine baja lo nuevo  →  un LLM crea la tarjeta 
 1. **Lees y subrayas** en la app de Kindle, en cualquier dispositivo. Amazon sincroniza los subrayados.
 2. **`kindle-mine sync`** trae los subrayados nuevos de las novelas que sigues y los pone en una cola.
 3. **El LLM convierte la cola en tarjetas**, hasta 5 al día para que no se acumulen los repasos.
-4. **Repasas** en Anki. Cada tarjeta muestra la oración de tu novela con un hueco que debes completar.
+4. **Repasas** en Anki. Cada tarjeta muestra la oración de tu novela con un hueco que debes completar, y va alternando con otros dos ejemplos.
 
 ## Cómo subrayar
 
@@ -58,9 +58,11 @@ Intentas decirlo en voz alta y la volteas:
 >
 > **hold a grudge (against someone): guardar rencor**
 >
-> Habla de un enojo viejo que no se suelta, no de uno del momento.
+> Es un enojo viejo que no se suelta, no uno del momento.
 >
 > *Ella todavía le guardaba rencor.*
+
+Otro día, la misma tarjeta te pregunta con un ejemplo distinto, como `My sister can [guardar rencor] for years`. Así aprendes la expresión y no solo la oración. El formato se basa en estudios sobre memoria y vocabulario, resumidos en [docs/diseno-de-tarjetas.md](docs/diseno-de-tarjetas.md).
 
 ## Instalación
 

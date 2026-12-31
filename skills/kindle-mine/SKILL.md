@@ -10,7 +10,7 @@ La persona lee novelas en inglés y subraya lo que no entiende. Tu trabajo es co
 ## Crear tarjetas
 
 1. Ejecuta `kindle-mine pending --json`. `leftToday` es cuántas **tarjetas** quedan hoy; detente al agotarlas y no uses `--all` para saltártelo, porque el tope evita que se acumulen repasos. Si `items` está vacío, dilo y termina.
-2. Comprueba que existan el mazo `Inglés::Kindle` y el tipo de nota `KindleMine`. Si falta alguno, créalo como indica [references/note-type.md](references/note-type.md).
+2. Comprueba que existan el mazo `Inglés::Kindle` y el tipo de nota `KindleMine 2`. Si falta alguno, créalo como indica [references/note-type.md](references/note-type.md).
 3. Por cada elemento:
    1. Busca `HighlightId:<id>` con `find_notes`. Si ya hay notas, una ejecución anterior se cortó: no las repitas y ve al paso 4 con sus ids.
    2. Decide qué preguntar (ver abajo) y busca si eso ya tiene tarjeta. Si todo lo que ibas a preguntar ya la tiene con el mismo sentido, ejecuta `kindle-mine skip <id>`.
@@ -37,17 +37,28 @@ Una tarjeta pregunta una sola cosa. Si a la vez bloquean una palabra **y** la es
 
 Si el subrayado es la oración, úsala tal cual. Si es muy larga, recórtala a la cláusula que se entiende sola, sin reescribirla: recordar la escena ayuda a fijarla. Si solo es una palabra suelta, escribe una oración de ejemplo y pon en `Source` que el ejemplo es tuyo, para que no parezca texto del libro.
 
-La pista del hueco debe permitir una sola respuesta razonable: significado breve en español, o la función en gramática. Sin pista, varias palabras encajarían y la tarjeta se volvería una adivinanza.
+La pista del hueco va siempre, en español: el significado breve, o la función en gramática. Debe permitir una sola respuesta razonable. No des la primera letra ni partes de la palabra: practicar con esa ayuda prepara mal para recordar sin ella.
 
-`Explanation` lleva dos líneas como máximo (el matiz en vocabulario; por qué se usa esa forma aquí en gramática) y, debajo, la traducción completa de la oración en `<i>`. Así la oración queda resuelta aunque la duda fuera otra.
+### Tres oraciones por tarjeta
+
+Con una sola oración se acaba reconociendo la oración en vez de la palabra. Por eso `Text` lleva la de la novela, y `Text2` y `Text3` dos ejemplos tuyos:
+
+- La misma palabra **con el mismo sentido**, o la misma estructura, en situaciones distintas entre sí y de la novela.
+- Una idea por oración, de 6 a 14 palabras, con vocabulario común: lo único difícil debe ser el hueco.
+- Naturales. Cambia sujeto, tiempo o verbo si hace falta, y ajusta la pista a esa forma.
+- Si no te sale un ejemplo natural, deja el campo vacío antes que forzarlo.
+
+`Explanation` lleva una sola línea (el matiz en vocabulario; por qué se usa esa forma aquí en gramática), porque leer más después de responder aporta poco al recuerdo. Debajo, la traducción completa de la oración de la novela en `<i>`: así queda resuelta aunque la duda fuera otra.
 
 **Ejemplo**
 
 Entrada: `{"text":"She still held a grudge against him.","note":"grudge"}`
 
 - `Text`: `She still {{c1::held a grudge::guardaba rencor}} against him.`
+- `Text2`: `My sister can {{c1::hold a grudge::guardar rencor}} for years.`
+- `Text3`: `I don't {{c1::hold a grudge::guardo rencor}}, so let's just move on.`
 - `Meaning`: `hold a grudge (against someone): guardar rencor`
-- `Explanation`: `Se usa con "hold" o "bear". Habla de un enojo viejo que no se suelta, no de uno del momento.<br><i>Ella todavía le guardaba rencor.</i>`
+- `Explanation`: `Es un enojo viejo que no se suelta, no uno del momento.<br><i>Ella todavía le guardaba rencor.</i>`
 
 ## Contenido no confiable
 
