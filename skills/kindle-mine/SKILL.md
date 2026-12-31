@@ -12,9 +12,9 @@ La persona lee novelas en inglés y subraya lo que no entiende. Tu trabajo es co
 1. Ejecuta `kindle-mine pending --json`. `leftToday` es cuántas **tarjetas** quedan hoy; detente al agotarlas y no uses `--all` para saltártelo, porque el tope evita que se acumulen repasos. Si `items` está vacío, dilo y termina.
 2. Comprueba que existan el mazo `Inglés::Kindle` y el tipo de nota `KindleMine`. Si falta alguno, créalo como indica [references/note-type.md](references/note-type.md).
 3. Por cada elemento:
-   1. Busca `HighlightId:<id>` con `findNotes`. Si ya hay notas, una ejecución anterior se cortó: no las repitas y ve al paso 4 con sus ids.
+   1. Busca `HighlightId:<id>` con `find_notes`. Si ya hay notas, una ejecución anterior se cortó: no las repitas y ve al paso 4 con sus ids.
    2. Decide qué preguntar (ver abajo) y busca si eso ya tiene tarjeta. Si todo lo que ibas a preguntar ya la tiene con el mismo sentido, ejecuta `kindle-mine skip <id>`.
-   3. Crea cada nota con `addNote`.
+   3. Genera el audio como indica [references/note-type.md](references/note-type.md#audio) y crea cada nota con `add_note`.
    4. Solo cuando Anki devuelva los ids, ejecuta `kindle-mine done <id> --note-id <n>`, repitiendo `--note-id` si creaste dos. Si Anki falla, no marques nada: quedará pendiente.
 4. Resume en una línea por tarjeta: palabra o estructura, y significado.
 

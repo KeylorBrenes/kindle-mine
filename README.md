@@ -106,6 +106,19 @@ kindle-mine unfollow <id>  # deja de seguir una novela
 
 Todos los comandos aceptan `--json`. `kindle-mine --help` los lista completos.
 
+### Voz natural (opcional)
+
+Sin esto, Anki lee la oración con la voz del dispositivo. Con [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), cada tarjeta lleva su propio audio, que se sincroniza con ella. Necesita [uv](https://docs.astral.sh/uv/), ffmpeg y unos 360 MB para el modelo:
+
+```sh
+ln -s "$PWD/contrib/kindle-mine-say" ~/.local/bin/kindle-mine-say
+mkdir -p ~/.local/share/kindle-mine-tts && cd ~/.local/share/kindle-mine-tts
+base=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1
+curl -LO $base/kokoro-v1.0.onnx -LO $base/voices-v1.0.bin
+```
+
+La voz por defecto es `af_heart`; se cambia con `KINDLE_MINE_VOICE`. Si tienes varios perfiles de Anki, indica la carpeta de medios en `KINDLE_MINE_MEDIA`.
+
 ### Automatizarlo
 
 Cuando las tarjetas te convenzan:

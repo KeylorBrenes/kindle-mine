@@ -1,0 +1,62 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10,<3.14"
+# dependencies = ["kokoro-onnx", "soundfile"]
+# ///
+"""Generate card audio with Kokoro: kindle-mine-say <key>
+
+The key is the only argument, so this command can be allowed to an unattended
+agent. The sentence is read from a fixed folder and the mp3 is written straight
+into Anki's media folder.
+"""
+
+import io
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+DATA = Path.home() / ".local/share/kindle-mine-tts"
+
+
+def media_dir() -> Path:
+    override = os.environ.get("KINDLE_MINE_MEDIA")
+    if override:
+        return Path(override)
+    roots = (".local/share/Anki2", ".var/app/net.ankiweb.Anki/data/Anki2")
+    found = [p for root in roots for p in Path.home().glob(f"{root}/*/collection.media")]
+    if len(found) != 1:
+        sys.exit(f"Set KINDLE_MINE_MEDIA: found {len(found)} Anki media folders.")
+    return found[0]
+
+
+def main() -> None:
+    if len(sys.argv) != 2 or not re.fullmatch(r"[0-9a-f]{16}", sys.argv[1]):
+        sys.exit("Usage: kindle-mine-say <16 hex characters>")
+    key = sys.argv[1]
+    source = DATA / "text" / f"{key}.txt"
+    if not source.is_file():
+        sys.exit(f"Missing {source}")
+    text = source.read_text(encoding="utf-8").strip()
+    out = media_dir() / f"kindlemine-{key}.mp3"
+
+    import soundfile
+    from kokoro_onnx import Kokoro
+
+    voice = os.environ.get("KINDLE_MINE_VOICE", "af_heart")
+    tts = Kokoro(str(DATA / "kokoro-v1.0.onnx"), str(DATA / "voices-v1.0.bin"))
+    lang = "en-gb" if voice.startswith("b") else "en-us"
+    samples, rate = tts.create(text, voice=voice, speed=1.0, lang=lang)
+    wav = io.BytesIO()
+    soundfile.write(wav, samples, rate, format="WAV")
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-i", "pipe:0", "-b:a", "96k", str(out)],
+        input=wav.getvalue(),
+        check=True,
+    )
+    print(f"[sound:{out.name}]")
+
+
+if __name__ == "__main__":
+    main()
