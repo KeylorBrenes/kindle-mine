@@ -16,7 +16,7 @@ Subrayas en Kindle  →  kindle-mine baja lo nuevo  →  un LLM crea la tarjeta 
 1. **Lees y subrayas** en la app de Kindle, en cualquier dispositivo. Amazon sincroniza los subrayados.
 2. **`kindle-mine sync`** trae los subrayados nuevos de las novelas que sigues y los pone en una cola.
 3. **El LLM convierte la cola en tarjetas**, hasta 5 al día para que no se acumulen los repasos.
-4. **Repasas** en Anki. Cada tarjeta muestra la oración de tu novela con un hueco que debes completar.
+4. **Repasas** en Anki. Cada tarjeta muestra la oración de tu novela con un hueco que debes completar, y va alternando con otros dos ejemplos.
 
 ## Cómo subrayar
 
@@ -58,9 +58,11 @@ Intentas decirlo en voz alta y la volteas:
 >
 > **hold a grudge (against someone): guardar rencor**
 >
-> Habla de un enojo viejo que no se suelta, no de uno del momento.
+> Es un enojo viejo que no se suelta, no uno del momento.
 >
 > *Ella todavía le guardaba rencor.*
+
+Otro día, la misma tarjeta te pregunta con un ejemplo distinto, como `My sister can [guardar rencor] for years`. Así aprendes la expresión y no solo la oración. El formato se basa en estudios sobre memoria y vocabulario, resumidos en [docs/diseno-de-tarjetas.md](docs/diseno-de-tarjetas.md).
 
 ## Instalación
 
@@ -80,7 +82,7 @@ ln -s "$PWD/skills/kindle-mine" ~/.claude/skills/kindle-mine
 La primera vez, inicia sesión y elige una novela:
 
 ```sh
-kindle-mine login          # abre el navegador; inicias sesión tú
+kindle-mine login          # abre el navegador; inicias sesión tú y trae lo nuevo
 kindle-mine books          # libros con subrayados y su id
 kindle-mine follow <id>    # elige una novela
 ```
@@ -106,6 +108,19 @@ kindle-mine unfollow <id>  # deja de seguir una novela
 
 Todos los comandos aceptan `--json`. `kindle-mine --help` los lista completos.
 
+### Voz natural (opcional)
+
+Sin esto, Anki lee la oración con la voz del dispositivo. Con [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), cada tarjeta lleva su propio audio, que se sincroniza con ella. Necesita [uv](https://docs.astral.sh/uv/), ffmpeg y unos 360 MB para el modelo:
+
+```sh
+ln -s "$PWD/contrib/kindle-mine-say" ~/.local/bin/kindle-mine-say
+mkdir -p ~/.local/share/kindle-mine-tts && cd ~/.local/share/kindle-mine-tts
+base=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1
+curl -LO $base/kokoro-v1.0.onnx -LO $base/voices-v1.0.bin
+```
+
+La voz por defecto es `af_heart`; se cambia con `KINDLE_MINE_VOICE`. Si tienes varios perfiles de Anki, indica la carpeta de medios en `KINDLE_MINE_MEDIA`.
+
 ### Automatizarlo
 
 Cuando las tarjetas te convenzan:
@@ -119,6 +134,8 @@ systemctl --user enable --now kindle-mine.timer
 ```
 
 Se ejecuta cada cuatro horas entre las 8:00 y las 20:00 y recupera la ejecución perdida si la PC estaba apagada. Solo llama a Claude si hay pendientes y Anki está abierto.
+
+Amazon solo muestra los subrayados si te identificaste hace poco: por lo observado, cerca de una hora. Si `sync` responde `session_expired`, ejecuta `kindle-mine login`, que inicia sesión y sincroniza de una vez. Por eso la automatización de arriba no funciona pasado ese plazo: si `sync` falla, se detiene sin crear ni las tarjetas pendientes.
 
 ## Varias computadoras
 

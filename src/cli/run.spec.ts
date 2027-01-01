@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AmazonSessionExpiredError } from "../amazon/AmazonSessionService";
-import type { KindleReaderClient } from "../amazon/KindleReaderClient";
+import { HttpTooManyRequestsError, type KindleReaderClient } from "../amazon/KindleReaderClient";
 import { RemoteError } from "../remote/rclone";
 import { Store } from "../state/Store";
 import { pageHtml, type Row } from "../tests/notebookHtml";
@@ -19,12 +19,14 @@ let dir: string;
 let rows: Row[];
 let now: Date;
 let failure: Error | undefined;
+let warnings: string[];
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "kindle-mine-"));
   rows = [{ text: "Old one.", location: 1 }];
   now = new Date(2026, 11, 24, 20, 0);
   failure = undefined;
+  warnings = [];
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -53,7 +55,7 @@ async function cli<T = Record<string, unknown>>(...argv: string[]) {
       pull: () => Promise.reject(new RemoteError("offline")),
       push: () => Promise.reject(new RemoteError("offline")),
     }),
-    warn: () => undefined,
+    warn: (message) => warnings.push(message),
     now: () => now,
     out: (text) => (printed += text),
   });
@@ -146,6 +148,31 @@ describe("kindle-mine", () => {
       error: { code: "page_changed" },
     });
     expect((await pending()).waiting).toBe(1);
+  });
+
+  it("fetches new highlights right after signing in", async () => {
+    await cli("follow", "B1");
+    rows.push({ text: "She held a grudge.", location: 2 });
+    expect(await cli("login")).toMatchObject({ ok: true, added: 1, available: 1 });
+    expect((await pending()).waiting).toBe(1);
+  });
+
+  it("says the sign-in worked when the sync after it fails", async () => {
+    await cli("follow", "B1");
+    failure = new HttpTooManyRequestsError();
+    expect(await cli("login")).toMatchObject({ code: 5, error: { code: "rate_limited" } });
+    expect(warnings).toContain(
+      "Signed in, but new highlights could not be fetched. Try: kindle-mine sync",
+    );
+  });
+
+  it("tells how to recover when Amazon asks to sign in again", async () => {
+    failure = new AmazonSessionExpiredError();
+    expect(await cli("books")).toMatchObject({
+      error: {
+        message: "Amazon wants a recent sign-in to show your highlights. Run: kindle-mine login",
+      },
+    });
   });
 
   it("does not follow a book it could not read", async () => {

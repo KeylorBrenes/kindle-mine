@@ -22,7 +22,7 @@ import { fetchBooks, syncBook, syncFollowed } from "../sync/syncFollowed";
 
 export const HELP = `kindle-mine: mine your Kindle highlights into Anki
 
-  login                         Sign in to Amazon in a browser window
+  login                         Sign in to Amazon in a browser window, then sync
   logout                        Forget the Amazon session
   books                         List books that have highlights
   follow <id> [--include-old]   Mine a book (existing highlights are left out by default)
@@ -151,6 +151,37 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
   const now = deps.now();
   const shared = new SharedQueue(deps, config);
 
+  /** Call it while holding the store lock. */
+  const syncNow = async (): Promise<{ data: Output; text: string }> => {
+    const state = store.readState();
+    await shared.pull(state);
+    const followed = followedBooks(state);
+    const report = await syncFollowed(client, region, state, followed, now.toISOString(), () =>
+      store.writeState(state),
+    );
+    store.writeState(state);
+    await shared.push(state);
+    const added = report.books.reduce((sum, book) => sum + book.added, 0);
+    const hidden = report.books.reduce((sum, book) => sum + book.hidden, 0);
+    const available = takePending(state, {
+      limit: Infinity,
+      dailyCap: config.dailyCap,
+      now,
+    }).length;
+    return {
+      data: { added, hidden, available, ...report },
+      text: [
+        followed.length === 0
+          ? "No followed books. See: kindle-mine books"
+          : `${added} new highlight(s); ${allPending(state).length} waiting.`,
+        ...(hidden > 0
+          ? [`Warning: Amazon hid the text of ${hidden} highlight(s) (publisher's limit).`]
+          : []),
+        ...report.missing.map((title) => `Warning: "${title}" is not in your notebook.`),
+      ].join("\n"),
+    };
+  };
+
   switch (command) {
     case "login":
       return store.withLock(async () => {
@@ -158,7 +189,15 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
         if (result !== "success") {
           throw new CommandError("login_failed", `Sign-in did not finish (${result}).`);
         }
-        return { data: {}, text: "Signed in." };
+        // Amazon only shows highlights shortly after a sign-in, so this is
+        // the moment to fetch them.
+        try {
+          const { data, text } = await syncNow();
+          return { data, text: `Signed in.\n${text}` };
+        } catch (error) {
+          deps.warn("Signed in, but new highlights could not be fetched. Try: kindle-mine sync");
+          throw error;
+        }
       });
 
     case "logout":
@@ -232,35 +271,7 @@ async function dispatch(argv: string[], deps: CliDeps): Promise<{ data: Output; 
       });
 
     case "sync":
-      return store.withLock(async () => {
-        const state = store.readState();
-        await shared.pull(state);
-        const followed = followedBooks(state);
-        const report = await syncFollowed(client, region, state, followed, now.toISOString(), () =>
-          store.writeState(state),
-        );
-        store.writeState(state);
-        await shared.push(state);
-        const added = report.books.reduce((sum, book) => sum + book.added, 0);
-        const hidden = report.books.reduce((sum, book) => sum + book.hidden, 0);
-        const available = takePending(state, {
-          limit: Infinity,
-          dailyCap: config.dailyCap,
-          now,
-        }).length;
-        return {
-          data: { added, hidden, available, ...report },
-          text: [
-            followed.length === 0
-              ? "No followed books. See: kindle-mine books"
-              : `${added} new highlight(s); ${allPending(state).length} waiting.`,
-            ...(hidden > 0
-              ? [`Warning: Amazon hid the text of ${hidden} highlight(s) (publisher's limit).`]
-              : []),
-            ...report.missing.map((title) => `Warning: "${title}" is not in your notebook.`),
-          ].join("\n"),
-        };
-      });
+      return store.withLock(syncNow);
 
     case "pending": {
       const state = config.remote
