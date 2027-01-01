@@ -77,7 +77,7 @@ Con `--json`, un fallo trae `error.code`:
 
 | Código | Qué hacer |
 | --- | --- |
-| `session_expired` | Pide a la persona que ejecute `kindle-mine login`. Nunca le pidas la contraseña |
+| `session_expired` | Amazon pide identificarse de nuevo. Pide a la persona que ejecute `kindle-mine login`, que también sincroniza. Nunca le pidas la contraseña |
 | `page_changed` | Amazon cambió la página; no reintentes, hay que ajustar el parser |
 | `rate_limited` | Espera al menos una hora |
 | `remote_unavailable` | rclone no llegó a la carpeta compartida; muestra el mensaje |

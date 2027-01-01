@@ -16,7 +16,7 @@ const PAGE_LOAD_TIMEOUT_MS = 30 * 1000;
  * fetched. */
 export class AmazonSessionExpiredError extends Error {
   constructor() {
-    super("The Amazon session has expired. Please sign in again.");
+    super("Amazon wants a recent sign-in to show your highlights. Run: kindle-mine login");
     this.name = "AmazonSessionExpiredError";
   }
 }

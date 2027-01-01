@@ -82,7 +82,7 @@ ln -s "$PWD/skills/kindle-mine" ~/.claude/skills/kindle-mine
 La primera vez, inicia sesión y elige una novela:
 
 ```sh
-kindle-mine login          # abre el navegador; inicias sesión tú
+kindle-mine login          # abre el navegador; inicias sesión tú y trae lo nuevo
 kindle-mine books          # libros con subrayados y su id
 kindle-mine follow <id>    # elige una novela
 ```
@@ -134,6 +134,8 @@ systemctl --user enable --now kindle-mine.timer
 ```
 
 Se ejecuta cada cuatro horas entre las 8:00 y las 20:00 y recupera la ejecución perdida si la PC estaba apagada. Solo llama a Claude si hay pendientes y Anki está abierto.
+
+Amazon solo muestra los subrayados si te identificaste hace poco: por lo observado, cerca de una hora. Si `sync` responde `session_expired`, ejecuta `kindle-mine login`, que inicia sesión y sincroniza de una vez. Por eso la automatización de arriba no funciona pasado ese plazo: si `sync` falla, se detiene sin crear ni las tarjetas pendientes.
 
 ## Varias computadoras
 

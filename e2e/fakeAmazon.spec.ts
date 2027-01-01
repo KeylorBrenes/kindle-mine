@@ -22,6 +22,8 @@ const BROWSER = [
 let dir: string;
 let server: Server;
 let signedIn = false;
+/** Lets exactly one cookieless notebook request in: the sign-in window's. */
+let signInOnce = false;
 const env: NodeJS.ProcessEnv = { ...process.env };
 
 function page(url: URL): string {
@@ -65,13 +67,18 @@ beforeAll(async () => {
   );
   server = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
     const url = new URL(req.url ?? "/", "https://read.amazon.com");
-    if (url.pathname === "/notebook" && !signedIn && !req.headers.cookie?.includes("s=1")) {
+    const signingIn = url.pathname === "/notebook" && signInOnce;
+    if (signingIn) signInOnce = false;
+    const known = signedIn || signingIn || req.headers.cookie?.includes("s=1");
+    if (url.pathname === "/notebook" && !known) {
       res.writeHead(302, { location: "https://www.amazon.com/ap/signin" }).end();
       return;
     }
     res.writeHead(200, {
       "content-type": "text/html; charset=utf-8",
-      ...(signedIn ? { "set-cookie": "s=1; Max-Age=86400; Secure; HttpOnly; Path=/" } : {}),
+      ...(signedIn || signingIn
+        ? { "set-cookie": "s=1; Max-Age=86400; Secure; HttpOnly; Path=/" }
+        : {}),
     });
     res.end(url.pathname === "/notebook" ? page(url) : "<h1>Sign in</h1>");
   });
@@ -139,5 +146,16 @@ describe.skipIf(!BROWSER)("built CLI with a real browser", () => {
     expect(await cli("pending")).toMatchObject({
       items: [{ text: "She held a grudge.", note: "grudge" }, { text: "He had been waiting." }],
     });
+  });
+
+  it.skipIf(!process.env["DISPLAY"])("syncs as soon as the sign-in window closes", async () => {
+    signedIn = false;
+    await cli("logout");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      signInOnce = true;
+      // `upToDate` or `books` only appear if the sync got past the sign-in wall.
+      expect(await cli("login")).toMatchObject({ ok: true, added: 0, missing: [] });
+      await cli("logout");
+    }
   });
 });
